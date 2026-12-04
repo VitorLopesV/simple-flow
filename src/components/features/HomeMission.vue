@@ -31,7 +31,7 @@ function canComplete(entry: HomeOccurrence): boolean {
 </script>
 
 <template>
-  <BaseCard title="Missão do dia" data-testid="home-mission">
+  <BaseCard fit title="Missão do dia" data-testid="home-mission">
     <div class="flex flex-col gap-4">
       <template v-if="total">
         <div>

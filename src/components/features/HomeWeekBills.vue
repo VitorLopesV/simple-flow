@@ -10,7 +10,7 @@ defineProps<{ bills: HomeBill[]; total: number; count: number }>()
 </script>
 
 <template>
-  <BaseCard title="Contas da semana" data-testid="home-bills">
+  <BaseCard fit title="Contas da semana" data-testid="home-bills">
     <template #actions>
       <span v-if="count" class="text-sm font-semibold tabular-nums" data-testid="bills-total">{{ formatCurrency(total) }}</span>
     </template>

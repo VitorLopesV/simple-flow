@@ -10,15 +10,13 @@ import HomeTodayTasks from '@/components/features/HomeTodayTasks.vue'
 import HomeWeekBills from '@/components/features/HomeWeekBills.vue'
 import PlanningReminder from '@/components/features/PlanningReminder.vue'
 import SprintScoreboard from '@/components/features/SprintScoreboard.vue'
-import PageLayout from '@/components/layouts/PageLayout.vue'
+import WelcomeGreeting from '@/components/features/WelcomeGreeting.vue'
 import { notify } from '@/composables/useNotify'
-import { useAuthStore } from '@/stores/authStore'
 import { useHomeStore } from '@/stores/homeStore'
 import { useNotificationStore } from '@/stores/notificationStore'
 import type { HomeOccurrence, HomeTask } from '@/types/home'
 import { fullPoints, latePoints } from '@/utils/taskCompletion'
 
-const authStore = useAuthStore()
 const store = useHomeStore()
 const notificationStore = useNotificationStore()
 
@@ -70,7 +68,9 @@ async function confirmComplete(): Promise<void> {
 </script>
 
 <template>
-  <PageLayout title="Início" description="O que fazer hoje e como está a semana">
+  <div class="flex h-full min-h-0 w-full flex-col gap-4">
+    <WelcomeGreeting class="shrink-0" />
+
     <!-- Domingo (America/Sao_Paulo): convida a planejar o próximo sprint. -->
     <PlanningReminder>
       <template #actions>
@@ -83,10 +83,6 @@ async function confirmComplete(): Promise<void> {
         </RouterLink>
       </template>
     </PlanningReminder>
-
-    <p class="text-muted-foreground -mt-3 text-sm">
-      Olá<template v-if="authStore.user?.name">, {{ authStore.user.name }}</template>!
-    </p>
 
     <div v-if="store.loading && !summary" class="bg-card border-border rounded-card border p-4" data-testid="home-loading">
       <BaseSkeleton :lines="4" height="h-6" />
@@ -103,14 +99,21 @@ async function confirmComplete(): Promise<void> {
 
     <template v-else>
       <!-- Fim de semana: o sprint "atual" é o que acabou de fechar, então o placar é a foto do resultado. -->
-      <SprintScoreboard
-        :scoreboard="summary.scoreboard"
-        :closed="summary.scoreboard.closed"
-        :reward="summary.scoreboard.reward"
-      />
+      <section class="flex shrink-0 flex-col gap-2" aria-labelledby="home-progress-title">
+        <div>
+          <h1 id="home-progress-title" class="text-xl font-semibold tracking-tight sm:text-2xl">Progresso</h1>
+          <p class="text-muted-foreground mt-1 text-sm">O que fazer hoje e como está a semana</p>
+        </div>
+        <SprintScoreboard
+          :scoreboard="summary.scoreboard"
+          :closed="summary.scoreboard.closed"
+          :reward="summary.scoreboard.reward"
+        />
+      </section>
 
-      <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div class="flex min-w-0 flex-col gap-4">
+      <!-- Abaixo de lg as colunas somem (`contents`) e os 4 cards dividem a altura; os corpos rolam por dentro. -->
+      <div class="flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
+        <div class="contents min-w-0 lg:flex lg:min-h-0 lg:flex-col lg:gap-4">
           <HomeMission
             :today="summary.today"
             :completed="summary.mission.completed"
@@ -123,7 +126,7 @@ async function confirmComplete(): Promise<void> {
           />
           <HomeTodayTasks :tasks="summary.todayTasks" :busy="store.saving" @complete="askCompleteTask" />
         </div>
-        <div class="flex min-w-0 flex-col gap-4">
+        <div class="contents min-w-0 lg:flex lg:min-h-0 lg:flex-col lg:gap-4">
           <HomeWeekBills
             :bills="summary.weekBills.bills"
             :total="summary.weekBills.total"
@@ -144,5 +147,5 @@ async function confirmComplete(): Promise<void> {
       :loading="store.saving"
       @confirm="confirmComplete"
     />
-  </PageLayout>
+  </div>
 </template>

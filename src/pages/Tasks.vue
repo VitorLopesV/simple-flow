@@ -344,7 +344,7 @@ async function confirmDeleteSuperTask(children: SuperTaskChildrenDestination): P
       </BaseButton>
     </template>
 
-    <section class="flex flex-col gap-3" aria-label="Áreas e tarefas">
+    <section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" aria-label="Áreas e tarefas">
       <div
         v-if="areaStore.loading && !areaStore.areas.length"
         class="bg-card border-border rounded-card border p-4"

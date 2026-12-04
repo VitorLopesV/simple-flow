@@ -94,13 +94,13 @@ async function confirmRemove(): Promise<void> {
     </template>
 
     <p
-      class="bg-card border-border rounded-card text-muted-foreground border px-4 py-3 text-sm"
+      class="bg-card border-border rounded-card text-muted-foreground shrink-0 border px-4 py-3 text-sm"
       data-testid="next-sprint-notice"
     >
       As alterações na rotina valem a partir do próximo sprint; o sprint em andamento não muda.
     </p>
 
-    <section class="flex flex-col gap-3" aria-label="Itens da rotina">
+    <section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" aria-label="Itens da rotina">
       <div v-if="store.loading && !store.items.length" class="bg-card border-border rounded-card border p-4">
         <BaseSkeleton :lines="2" height="h-6" />
       </div>

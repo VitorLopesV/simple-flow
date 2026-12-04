@@ -36,7 +36,7 @@ function labelOf<V>(options: readonly { value: V; label: string }[], value: V | 
 
 <template>
   <section
-    class="bg-card border-border rounded-card flex min-w-0 flex-col gap-3 border p-3"
+    class="bg-card border-border rounded-card flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto border p-3"
     :class="[column.locked && 'opacity-90', column.isToday && 'border-primary']"
     :aria-labelledby="headingId"
     :data-testid="`day-${column.date}`"

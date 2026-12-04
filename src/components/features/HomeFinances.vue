@@ -19,7 +19,7 @@ function change(fraction: number): string {
 </script>
 
 <template>
-  <BaseCard :title="`Finanças · ${monthLabel}`" data-testid="home-finances">
+  <BaseCard fit :title="`Finanças · ${monthLabel}`" data-testid="home-finances">
     <template #actions>
       <RouterLink
         :to="{ name: 'dashboard' }"

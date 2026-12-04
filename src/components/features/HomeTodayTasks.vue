@@ -14,7 +14,7 @@ const emit = defineEmits<{ complete: [task: HomeTask] }>()
 </script>
 
 <template>
-  <BaseCard title="Tarefas de hoje" data-testid="home-tasks">
+  <BaseCard fit title="Tarefas de hoje" data-testid="home-tasks">
     <p v-if="!tasks.length" class="text-muted-foreground text-sm" data-testid="tasks-empty">
       Nenhuma tarefa planejada para hoje.
     </p>

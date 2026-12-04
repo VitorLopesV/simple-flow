@@ -220,7 +220,7 @@ async function confirmDeleteDebit(): Promise<void> {
       </BaseButton>
     </template>
 
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid shrink-0 gap-4 sm:grid-cols-3">
       <SummaryCard
         label="Total das faturas"
         :value="creditCardStore.totalInvoices"
@@ -253,8 +253,8 @@ async function confirmDeleteDebit(): Promise<void> {
       </div>
     </div>
 
-    <div class="grid gap-6 2xl:grid-cols-[22rem_minmax(0,1fr)]">
-      <div class="flex min-w-0 flex-col gap-6">
+    <div class="grid min-h-0 flex-1 content-start gap-6 overflow-y-auto 2xl:grid-cols-[22rem_minmax(0,1fr)] 2xl:grid-rows-[minmax(0,1fr)] 2xl:overflow-visible">
+      <div class="flex min-w-0 flex-col gap-6 2xl:min-h-0 2xl:overflow-y-auto">
         <section class="flex flex-col gap-4" aria-label="Cartões cadastrados">
           <template v-if="initialLoading">
             <div v-for="i in 2" :key="i" class="bg-card border-border rounded-card border p-4">
@@ -303,6 +303,7 @@ async function confirmDeleteDebit(): Promise<void> {
 
       <InvoiceDetails
         v-if="creditCardStore.selected"
+        class="2xl:min-h-0 2xl:overflow-y-auto"
         :item="creditCardStore.selected"
         :processing="creditCardStore.saving"
         :filtered-transactions="creditCardStore.filteredTransactions"

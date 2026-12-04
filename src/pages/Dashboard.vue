@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowDownCircle, ArrowUpCircle, CreditCard, Wallet } from '@lucide/vue'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -16,7 +16,6 @@ import exportDataIcon from '@/img/export_data_icon.svg'
 import { notify } from '@/composables/useNotify'
 import { exportPdfReport } from '@/services/exportService'
 import { getErrorMessage } from '@/services/http'
-import { useAuthStore } from '@/stores/authStore'
 import { useDashboardStore } from '@/stores/dashboardStore'
 import { usePeriodStore } from '@/stores/periodStore'
 import { ACTIVITY_ACTION_LABEL, type RecentTransactionKind } from '@/types/dashboard'
@@ -25,60 +24,8 @@ import { formatCurrency, formatPercent } from '@/utils/currencyFormatter'
 import { formatDate, formatPeriod } from '@/utils/dateFormatter'
 import { iconMaskStyle } from '@/utils/iconMask'
 
-const authStore = useAuthStore()
 const periodStore = usePeriodStore()
 const dashboardStore = useDashboardStore()
-
-/**
- * Nome do cadastro; se não houver (login em modo mock ou conta antiga), usa o trecho do
- * e-mail antes do `@`, capitalizado — o endereço completo nunca aparece na saudação.
- */
-const userName = computed(() => {
-  const name = authStore.user?.name?.trim()
-  if (name) return name
-
-  const local = authStore.user?.email?.split('@')[0]?.split(/[._\-+\d]/)[0] ?? ''
-  return local ? local.charAt(0).toUpperCase() + local.slice(1) : ''
-})
-
-const GREETING = 'Olá, seja bem-vindo'
-const TYPING_INTERVAL_MS = 45
-
-/** Quantos caracteres de "saudação + espaço + nome" já foram "digitados". */
-const typedCount = ref(0)
-let typingTimer: ReturnType<typeof setInterval> | undefined
-
-const fullText = computed(() =>
-  userName.value ? `${GREETING} ${userName.value}` : GREETING,
-)
-const visibleGreeting = computed(() => fullText.value.slice(0, typedCount.value).slice(0, GREETING.length))
-// O espaço separador fica no início do trecho do nome, fora do texto da saudação.
-const visibleName = computed(() => fullText.value.slice(GREETING.length, typedCount.value))
-const isTyping = computed(() => typedCount.value < fullText.value.length)
-
-function stopTyping(): void {
-  clearInterval(typingTimer)
-  typingTimer = undefined
-}
-
-/** Efeito de máquina de escrever a cada abertura do painel; sem animação se o usuário pediu menos movimento. */
-function startTyping(): void {
-  stopTyping()
-
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    typedCount.value = fullText.value.length
-    return
-  }
-
-  typedCount.value = 0
-  typingTimer = setInterval(() => {
-    typedCount.value += 1
-    if (!isTyping.value) stopTyping()
-  }, TYPING_INTERVAL_MS)
-}
-
-watch(userName, startTyping)
-onBeforeUnmount(stopTyping)
 
 const exporting = ref(false)
 
@@ -213,10 +160,7 @@ const incomeSeries = computed(() => [
 ])
 const incomeColors = computed(() => incomes.value.map((item) => item.color))
 
-onMounted(() => {
-  startTyping()
-  void dashboardStore.load()
-})
+onMounted(() => void dashboardStore.load())
 watch(() => periodStore.period, () => void dashboardStore.load(), { deep: true })
 watch(
   () => dashboardStore.error,
@@ -225,23 +169,9 @@ watch(
 </script>
 
 <template>
-  <div class="flex w-full flex-col gap-10 2xl:h-full 2xl:min-h-0 2xl:gap-6">
-  <h2
-    data-testid="greeting"
-    :aria-label="fullText"
-    class="text-foreground text-2xl font-extralight tracking-tight wrap-break-word whitespace-pre-wrap sm:text-4xl"
-  >
-    <span aria-hidden="true">{{ visibleGreeting }}</span>
-    <span aria-hidden="true" class="text-success font-semibold">{{ visibleName }}</span>
-    <span
-      v-if="isTyping"
-      aria-hidden="true"
-      class="bg-primary ml-1 inline-block h-[0.9em] w-0.5 translate-y-[0.1em] animate-pulse"
-    />
-  </h2>
-
+  <div class="flex h-full min-h-0 w-full flex-col">
   <PageLayout
-    class="2xl:min-h-0 2xl:flex-1"
+    class="min-h-0 flex-1"
     title="Visão geral"
     :description="`Resumo financeiro de ${formatPeriod(periodStore.period)}`"
   >
@@ -258,7 +188,7 @@ watch(
       </BaseButton>
     </template>
 
-    <div class="flex flex-col gap-6 2xl:min-h-0 2xl:flex-1 2xl:flex-row 2xl:items-stretch">
+    <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto 2xl:flex-row 2xl:items-stretch 2xl:overflow-visible">
       <div class="@container flex min-w-0 flex-1 flex-col gap-4 2xl:min-h-0">
         <div class="grid shrink-0 grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-4">
           <SummaryCard

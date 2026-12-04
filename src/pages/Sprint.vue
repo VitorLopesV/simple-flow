@@ -174,15 +174,15 @@ async function confirmRemove(): Promise<void> {
       </BaseButton>
     </template>
 
-    <SprintHistory v-if="section === 'history'" />
+    <SprintHistory v-if="section === 'history'" class="min-h-0 flex-1 overflow-y-auto" />
 
     <template v-if="section === 'week'">
-    <p v-if="period" class="text-muted-foreground -mt-3 text-sm" data-testid="sprint-period">
+    <p v-if="period" class="text-muted-foreground -mt-2 shrink-0 text-sm" data-testid="sprint-period">
       {{ store.which === 'current' ? 'Sprint atual' : 'Próximo sprint' }} · {{ period }}
     </p>
 
     <!-- Domingo (America/Sao_Paulo): convida a planejar; no próprio "próximo" não precisa do botão. -->
-    <PlanningReminder>
+    <PlanningReminder class="shrink-0">
       <template v-if="store.which === 'current'" #actions>
         <BaseButton size="sm" data-testid="go-next" @click="store.select('next')">Ver o próximo sprint</BaseButton>
       </template>
@@ -196,7 +196,7 @@ async function confirmRemove(): Promise<void> {
       <!-- Sprint fechado (sáb/dom): o placar é a foto do fechamento e o planejamento é do próximo. -->
       <div
         v-if="store.isClosed"
-        class="bg-muted rounded-card flex flex-wrap items-center gap-3 p-4 text-sm"
+        class="bg-muted rounded-card flex shrink-0 flex-wrap items-center gap-3 p-4 text-sm"
         role="status"
         data-testid="closed-notice"
       >
@@ -207,6 +207,7 @@ async function confirmRemove(): Promise<void> {
       </div>
 
       <SprintScoreboard
+        class="shrink-0"
         :scoreboard="store.scoreboard.scoreboard"
         :preview="store.isPreview"
         :closed="store.scoreboard.closed"
@@ -214,6 +215,7 @@ async function confirmRemove(): Promise<void> {
       />
 
       <SprintRewardCard
+        class="shrink-0"
         v-if="store.which === 'next'"
         :reward="store.view.sprint.reward"
         :default-reward="store.view.defaultReward"
@@ -225,7 +227,7 @@ async function confirmRemove(): Promise<void> {
       />
 
       <!-- Celular: abas, um dia por vez -->
-      <div class="flex gap-1 overflow-x-auto lg:hidden" role="tablist" aria-label="Dias do sprint">
+      <div class="flex shrink-0 gap-1 overflow-x-auto lg:hidden" role="tablist" aria-label="Dias do sprint">
         <button
           v-for="column in store.columns"
           :id="`tab-${column.date}`"
@@ -243,7 +245,7 @@ async function confirmRemove(): Promise<void> {
         </button>
       </div>
 
-      <div class="grid grid-cols-1 gap-3 lg:grid-cols-5" data-testid="sprint-columns">
+      <div class="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-3 lg:grid-cols-5" data-testid="sprint-columns">
         <SprintDayColumn
           v-for="column in store.columns"
           :key="column.date"

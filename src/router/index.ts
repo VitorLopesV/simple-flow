@@ -31,7 +31,7 @@ const routes: RouteRecordRaw[] = [
         path: 'dashboard',
         name: 'dashboard',
         component: () => import('@/pages/Dashboard.vue'),
-        meta: { title: 'Dashboard', description: 'Visão geral das suas finanças', noScroll: true },
+        meta: { title: 'Dashboard', description: 'Visão geral das suas finanças' },
       },
       {
         path: 'entradas',

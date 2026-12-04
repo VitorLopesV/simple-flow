@@ -140,7 +140,7 @@ async function confirmDelete(): Promise<void> {
       </BaseButton>
     </template>
 
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid shrink-0 gap-4 sm:grid-cols-3">
       <SummaryCard
         label="Total de entradas"
         :value="incomeStore.periodTotal"
@@ -171,7 +171,7 @@ async function confirmDelete(): Promise<void> {
       </div>
     </div>
 
-    <BaseCard no-padding>
+    <BaseCard fit no-padding class="flex-1">
       <template #header>
         <h2 class="text-base font-semibold">Lançamentos</h2>
         <p class="text-muted-foreground mt-0.5 text-sm">
@@ -179,7 +179,7 @@ async function confirmDelete(): Promise<void> {
         </p>
       </template>
 
-      <div class="border-border border-b p-5">
+      <div class="border-border shrink-0 border-b p-5">
         <CategoryFilter
           :categories="categoryOptions"
           :category-id="incomeStore.categoryId"
