@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleCheck, Clock } from '@lucide/vue'
+import { Check, CircleCheck, Clock } from '@lucide/vue'
 
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -21,6 +21,16 @@ const emit = defineEmits<{ complete: [task: HomeTask] }>()
 
     <ul v-else class="divide-border flex flex-col divide-y">
       <li v-for="task in tasks" :key="task.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0" data-testid="task-item">
+        <span
+          v-if="task.done"
+          class="bg-success-soft text-success flex size-5 shrink-0 items-center justify-center rounded-full"
+          data-testid="task-check"
+          role="img"
+          aria-label="Concluída"
+        >
+          <Check class="size-3.5" aria-hidden="true" />
+        </span>
+        <span v-else class="border-border size-5 shrink-0 rounded-full border" aria-hidden="true" />
         <span class="text-muted-foreground w-11 shrink-0 text-sm tabular-nums" data-testid="task-time">
           {{ task.time ?? 'Dia' }}
         </span>

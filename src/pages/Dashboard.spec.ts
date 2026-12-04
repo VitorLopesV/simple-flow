@@ -111,45 +111,8 @@ describe('saldo do mês', () => {
   })
 })
 
-describe('gráfico de barras', () => {
-  function barSeries(screen: VueWrapper) {
-    const bar = screen
-      .findAllComponents(StatisticsChart)
-      .find((chart) => chart.props('type') === 'bar')
-
-    return bar?.props('series')
-  }
-
-  it('separa entradas, saídas sem cartão e cartões', async () => {
-    const screen = await mountComponent(
-      summary({
-        incomeSeries: points([0, 0, 0, 0, 600, 1500]),
-        expenseSeries: points([0, 0, 0, 50, 400, 1200]),
-        invoiceSeries: points([0, 0, 0, 0, 100, 450]),
-      }),
-    )
-
-    const series = barSeries(screen)
-
-    expect(series?.map((series: { name: string }) => series.name)).toEqual(['Entradas', 'Saídas', 'Cartões'])
-    expect(series?.[0].data).toEqual([0, 0, 0, 0, 600, 1500])
-    // A fatura já está somada nas saídas: é subtraída para não aparecer duas vezes.
-    expect(series?.[1].data).toEqual([0, 0, 0, 50, 300, 750])
-    expect(series?.[2].data).toEqual([0, 0, 0, 0, 100, 450])
-  })
-
-  it('trata backend sem invoiceSeries como sem cartão', async () => {
-    const screen = await mountComponent(summary({ expenseSeries: points([0, 0, 0, 0, 0, 350]) }))
-
-    const series = barSeries(screen)
-
-    expect(series?.[1].data).toEqual([0, 0, 0, 0, 0, 350])
-    expect(series?.[2].data).toEqual([0, 0, 0, 0, 0, 0])
-  })
-})
-
 describe('gráficos', () => {
-  it('mostra o gráfico de linha de acompanhamento junto dos demais', async () => {
+  it('mostra o gráfico de linha de acompanhamento e os de rosca (o de barras agora fica no Início)', async () => {
     expenseSummaryMock.mockResolvedValue({
       total: 100,
       count: 1,
@@ -165,7 +128,7 @@ describe('gráficos', () => {
 
     const types = screen.findAllComponents(StatisticsChart).map((chart) => chart.props('type'))
 
-    expect(types).toEqual(['bar', 'line', 'doughnut', 'doughnut', 'doughnut'])
+    expect(types).toEqual(['line', 'doughnut', 'doughnut', 'doughnut'])
   })
 })
 

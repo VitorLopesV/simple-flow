@@ -58,26 +58,6 @@ const historySeries = computed(() => [
 ])
 
 /**
- * O gráfico de barras separa as saídas em "sem cartão" e "cartões": a fatura já está
- * somada em `expenseSeries`, então é subtraída para não aparecer duas vezes.
- */
-const barSeries = computed(() => {
-  const expenses = summary.value?.expenseSeries ?? []
-  const invoices = summary.value?.invoiceSeries ?? []
-  const monthInvoice = (index: number) => invoices[index]?.value ?? 0
-
-  return [
-    { name: 'Entradas', data: summary.value?.incomeSeries.map((p) => p.value) ?? [], color: '#10b981' },
-    {
-      name: 'Saídas',
-      data: expenses.map((p, index) => Math.max(0, p.value - monthInvoice(index))),
-      color: '#f43f5e',
-    },
-    { name: 'Cartões', data: expenses.map((_, index) => monthInvoice(index)), color: '#f59e0b' },
-  ]
-})
-
-/**
  * `totalInvoices` é um recorte de `totalExpenses` (a fatura já está somada ali), não
  * uma parcela a mais — o detalhe do card diz o peso dela pra não parecer que soma.
  */
@@ -229,19 +209,7 @@ watch(
         </div>
 
         <div class="grid grid-cols-1 gap-4 2xl:min-h-0 2xl:flex-1 2xl:grid-rows-2">
-          <div class="grid grid-cols-1 gap-4 2xl:min-h-0 @2xl:grid-cols-2">
-            <BaseCard fill title="Entradas x Saídas" description="Evolução dos últimos 6 meses">
-              <BaseSkeleton v-if="initialLoading" height="h-64 2xl:h-full" />
-              <StatisticsChart
-                v-else
-                fill
-                type="bar"
-                :labels="historyLabels"
-                :series="barSeries"
-                :height="240"
-              />
-            </BaseCard>
-
+          <div class="grid grid-cols-1 gap-4 2xl:min-h-0">
             <BaseCard fill title="Acompanhamento mensal" description="Entradas e saídas nos últimos 6 meses">
               <BaseSkeleton v-if="initialLoading" height="h-64 2xl:h-full" />
               <StatisticsChart

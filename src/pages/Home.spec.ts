@@ -5,17 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Home from '@/pages/Home.vue'
 import { homeService } from '@/services/homeService'
 import { notificationService } from '@/services/notificationService'
-import { sprintService } from '@/services/sprintService'
+import { dashboardService } from '@/services/dashboardService'
 import { taskService } from '@/services/taskService'
 import type { HomeOccurrence, HomeSummary, HomeTask } from '@/types/home'
 
 vi.mock('@/services/homeService', () => ({ homeService: { summary: vi.fn() } }))
 vi.mock('@/services/notificationService', () => ({ notificationService: { list: vi.fn() } }))
-vi.mock('@/services/sprintService', () => ({ sprintService: { completeOccurrence: vi.fn() } }))
+vi.mock('@/services/dashboardService', () => ({ dashboardService: { summary: vi.fn() } }))
 vi.mock('@/services/taskService', () => ({ taskService: { complete: vi.fn() } }))
 
 const summaryMock = vi.mocked(homeService.summary)
-const completeOccurrenceMock = vi.mocked(sprintService.completeOccurrence)
 const completeTaskMock = vi.mocked(taskService.complete)
 const alertsMock = vi.mocked(notificationService.list)
 
@@ -106,6 +105,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   vi.resetAllMocks()
   alertsMock.mockResolvedValue([])
+  vi.mocked(dashboardService.summary).mockReturnValue(new Promise(() => {}))
 })
 
 afterEach(() => {
@@ -136,16 +136,17 @@ describe('Home', () => {
     await byTestId(wrapper, 'home-error').find('button').trigger('click')
     await flushPromises()
 
-    expect(byTestId(wrapper, 'home-mission').exists()).toBe(true)
+    expect(byTestId(wrapper, 'home-tasks').exists()).toBe(true)
   })
 
-  it('mostra os blocos: missão, tarefas, placar com recompensa, contas e finanças', async () => {
+  it('mostra os blocos: tarefas de hoje, gráfico de entradas x saídas e placar com recompensa', async () => {
     const screen = await mountHome()
 
-    expect(byTestId(screen, 'home-mission').exists()).toBe(true)
     expect(byTestId(screen, 'home-tasks').exists()).toBe(true)
-    expect(byTestId(screen, 'home-bills').exists()).toBe(true)
-    expect(byTestId(screen, 'home-finances').exists()).toBe(true)
+    expect(byTestId(screen, 'income-expense-chart').exists()).toBe(true)
+    expect(byTestId(screen, 'home-mission').exists()).toBe(false)
+    expect(byTestId(screen, 'home-bills').exists()).toBe(false)
+    expect(byTestId(screen, 'home-finances').exists()).toBe(false)
     expect(byTestId(screen, 'scoreboard-points').text()).toContain('45')
     expect(byTestId(screen, 'scoreboard-reward').text()).toContain('Jantar fora')
   })
@@ -165,16 +166,6 @@ describe('Home', () => {
     expect(byTestId(withBonus, 'bonus-badge').exists()).toBe(true)
   })
 
-  it('missão: mostra o progresso e marca os itens concluídos', async () => {
-    const screen = await mountHome()
-
-    expect(byTestId(screen, 'mission-progress-text').text()).toBe('1 de 2 itens')
-    const items = screen.findAll('[data-testid="mission-item"] button')
-    expect(items[0]!.attributes('disabled')).toBeDefined()
-    expect(items[0]!.attributes('aria-label')).toBe('Treinar: concluído')
-    expect(items[1]!.attributes('aria-label')).toBe('Concluir Ler 20 páginas')
-  })
-
   it('tarefas de hoje na ordem recebida, com selo de atraso', async () => {
     const screen = await mountHome()
 
@@ -190,33 +181,20 @@ describe('Home', () => {
     expect(byTestId(screen, 'task-not-in-sprint').exists()).toBe(true)
   })
 
-  it('contas da semana: total, vencida marcada e link para a saída (fatura vai para Cartões)', async () => {
-    const screen = await mountHome()
+  it('tarefas concluídas aparecem marcadas com check; as pendentes, sem', async () => {
+    const screen = await mountHome(
+      summary({ todayTasks: [homeTask('t1', { done: true, completedAt: '2026-11-18T10:00:00Z' }), homeTask('t2')] }),
+    )
 
-    expect(byTestId(screen, 'bills-total').text()).toContain('350,50')
-    expect(byTestId(screen, 'bill-overdue').exists()).toBe(true)
-    const links = screen.findAllComponents(RouterLinkStub).filter((link) => link.attributes('aria-label')?.includes('vence em'))
-    expect(links.map((link) => link.props('to'))).toEqual([{ name: 'expenses' }, { name: 'cards' }])
+    const items = screen.findAll('[data-testid="task-item"]')
+    expect(items).toHaveLength(2)
+    expect(items[0]!.find('[data-testid="task-check"]').exists()).toBe(true)
+    expect(items[1]!.find('[data-testid="task-check"]').exists()).toBe(false)
   })
 
-  it('sem contas na semana mostra o estado vazio', async () => {
-    const screen = await mountHome(summary({ weekBills: { total: 0, count: 0, bills: [] } }))
+  it('sem tarefas, mostra o estado vazio', async () => {
+    const screen = await mountHome(summary({ todayTasks: [] }))
 
-    expect(byTestId(screen, 'bills-empty').exists()).toBe(true)
-  })
-
-  it('finanças: saldo e link para o Dashboard', async () => {
-    const screen = await mountHome()
-
-    expect(byTestId(screen, 'finances-balance').text()).toContain('1.800,00')
-    const link = screen.findAllComponents(RouterLinkStub).find((item) => item.props('to') && (item.props('to') as { name: string }).name === 'dashboard')
-    expect(link).toBeTruthy()
-  })
-
-  it('sem tarefas nem missão, mostra os estados vazios', async () => {
-    const screen = await mountHome(summary({ mission: { total: 0, completed: 0, occurrences: [] }, todayTasks: [] }))
-
-    expect(byTestId(screen, 'mission-empty').exists()).toBe(true)
     expect(byTestId(screen, 'tasks-empty').exists()).toBe(true)
   })
 })
@@ -263,21 +241,6 @@ describe('Home: concluir com confirmação', () => {
     expect(completeTaskMock).not.toHaveBeenCalled()
   })
 
-  it('concluir um item da rotina pede a mesma confirmação e usa a rota de ocorrências', async () => {
-    completeOccurrenceMock.mockResolvedValue({} as never)
-    const screen = await mountHome()
-
-    await screen.get('[aria-label="Concluir Ler 20 páginas"]').trigger('click')
-    await flushPromises()
-    expect(completeOccurrenceMock).not.toHaveBeenCalled()
-
-    const confirm = [...document.body.querySelectorAll('[role="dialog"] button')].find((button) => button.textContent?.trim() === 'Concluir')!
-    ;(confirm as HTMLElement).click()
-    await flushPromises()
-
-    expect(completeOccurrenceMock).toHaveBeenCalledWith('o2')
-  })
-
   it('falha ao concluir mantém a tela e não fecha a confirmação em silêncio', async () => {
     completeTaskMock.mockRejectedValue(new Error('x'))
     const screen = await mountHome()
@@ -291,53 +254,6 @@ describe('Home: concluir com confirmação', () => {
     expect(completeTaskMock).toHaveBeenCalled()
     expect(byTestId(screen, 'home-tasks').exists()).toBe(true)
     expect(summaryMock).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('Home: fim de semana', () => {
-  const weekendSummary = () =>
-    summary({
-      today: '2026-11-21',
-      weekend: true,
-      mission: { total: 0, completed: 0, occurrences: [] },
-      scoreboard: { ...summary().scoreboard, closed: true, closedAt: '2026-11-20T23:59:00.000Z', bonus: true, percentage: 92 },
-      reminders: [
-        occurrence('l1', 'Ligar para a família', { date: '2026-11-21', time: '10:00' }),
-        occurrence('l2', 'Regar as plantas', { date: '2026-11-22' }),
-      ],
-    })
-
-  it('missão vazia com aviso, placar como resultado final e lembretes sem pontos', async () => {
-    const screen = await mountHome(weekendSummary())
-
-    expect(byTestId(screen, 'mission-empty').text()).toContain('Fim de semana')
-    expect(byTestId(screen, 'closed-badge').exists()).toBe(true)
-    expect(byTestId(screen, 'bonus-badge').exists()).toBe(true)
-    const reminders = byTestId(screen, 'home-reminders')
-    expect(reminders.text()).toContain('Sem pontos')
-    expect(reminders.findAll('[data-testid="reminder-item"]')).toHaveLength(2)
-  })
-
-  it('lembrete de hoje pode ser concluído; o de outro dia fica só para consulta', async () => {
-    const screen = await mountHome(weekendSummary())
-
-    const [today, other] = screen.findAll('[data-testid="reminder-item"] button')
-    expect(today!.attributes('disabled')).toBeUndefined()
-    expect(other!.attributes('disabled')).toBeDefined()
-  })
-
-  it('concluir lembrete usa a mesma confirmação', async () => {
-    completeOccurrenceMock.mockResolvedValue({} as never)
-    const screen = await mountHome(weekendSummary())
-
-    await screen.get('[aria-label="Concluir lembrete Ligar para a família"]').trigger('click')
-    await flushPromises()
-    expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
-    const confirm = [...document.body.querySelectorAll('[role="dialog"] button')].find((button) => button.textContent?.trim() === 'Concluir')!
-    ;(confirm as HTMLElement).click()
-    await flushPromises()
-
-    expect(completeOccurrenceMock).toHaveBeenCalledWith('l1')
   })
 })
 
