@@ -57,4 +57,14 @@ describe('AppSidebar', () => {
 
     expect(wrapper.find('aside a').attributes('href')).toBe('/home')
   })
+
+  it('dimensiona logo, ícones e espaçamentos por variáveis fluidas, sem tamanhos fixos', async () => {
+    const wrapper = await mountSidebar('/home')
+
+    const html = wrapper.find('aside').html()
+    expect(html).toContain('size-(--sidebar-logo)')
+    expect(html).toContain('size-(--sidebar-icon)')
+    expect(html).toContain('py-(--sidebar-item-pad-y)')
+    expect(html).not.toMatch(/size-\[(30|90)px\]/)
+  })
 })
