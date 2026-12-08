@@ -94,7 +94,7 @@ describe('TransactionForm — entrada', () => {
   it('emite a categoria e o tipo escolhidos', async () => {
     const wrapper = mountForm()
     await field(wrapper, 'Descrição').setValue('Projeto X')
-    await field(wrapper, 'Valor').setValue('1500')
+    await field(wrapper, 'Valor').setValue('150000')
     await field(wrapper, 'Categoria').setValue('cat_variavel')
     await field(wrapper, 'Tipo').setValue('FREELANCE')
 
