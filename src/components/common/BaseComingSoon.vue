@@ -18,12 +18,6 @@ withDefaults(
     aria-label="Em breve"
     data-testid="coming-soon"
   >
-    <!-- Faixa de obra no topo, com as cores do tema (amarelo de aviso e fundo). -->
-    <div
-      class="h-2 shrink-0 bg-[repeating-linear-gradient(-45deg,var(--warning)_0,var(--warning)_12px,var(--background)_12px,var(--background)_24px)]"
-      aria-hidden="true"
-    />
-
     <div
       class="flex flex-1 flex-col items-center justify-center text-center"
       :class="compact ? 'gap-3 px-5 py-8' : 'gap-4 px-6 py-12 sm:py-16'"
