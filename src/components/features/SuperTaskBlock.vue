@@ -108,7 +108,7 @@ function submitTask(): void {
             aria-hidden="true"
           />
           <Lock v-if="locked" class="text-success size-4 shrink-0" aria-label="Travada" />
-          <span class="truncate font-medium" :class="locked && 'text-muted-foreground'">{{ superTask.title }}</span>
+          <span class="font-medium break-words" :class="locked && 'text-muted-foreground'">{{ superTask.title }}</span>
         </button>
 
         <BaseBadge :tone="stateTone" data-testid="super-task-state">{{ SUPER_TASK_STATE_LABEL[superTask.state] }}</BaseBadge>

@@ -34,6 +34,9 @@ const areaStore = useAreaStore()
 const taskStore = useTaskStore()
 const superTaskStore = useSuperTaskStore()
 
+/** Área mostrada no celular (abas); em telas largas todas as colunas aparecem. */
+const activeAreaId = ref<string | null>(null)
+
 const modalOpen = ref(false)
 const editing = ref<Area | null>(null)
 const deleteOpen = ref(false)
@@ -73,6 +76,16 @@ watch(
 watch(
   () => superTaskStore.error,
   (error) => error && notify.error(error),
+)
+
+/** Ao carregar, criar ou excluir áreas, a aba ativa vira a primeira se a atual sumiu. */
+watch(
+  () => areaStore.customAreas,
+  (areas) => {
+    if (areas.some((area) => area.id === activeAreaId.value)) return
+    activeAreaId.value = areas[0]?.id ?? null
+  },
+  { immediate: true },
 )
 
 /** Tarefas avulsas da área: as filhas aparecem só dentro do bloco da Super task. */
@@ -344,7 +357,7 @@ async function confirmDeleteSuperTask(children: SuperTaskChildrenDestination): P
       </BaseButton>
     </template>
 
-    <section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" aria-label="Áreas e tarefas">
+    <section class="flex min-h-0 flex-1 flex-col gap-3" aria-label="Áreas e tarefas">
       <div
         v-if="areaStore.loading && !areaStore.areas.length"
         class="bg-card border-border rounded-card border p-4"
@@ -354,27 +367,62 @@ async function confirmDeleteSuperTask(children: SuperTaskChildrenDestination): P
 
       <template v-else>
         <BaseSwitch
+          class="shrink-0"
           :model-value="taskStore.showArchived"
           label="Mostrar arquivadas"
           description="Inclui as tarefas arquivadas na lista"
           @update:model-value="taskStore.setShowArchived"
         />
 
-        <ul class="flex flex-col gap-3">
+        <!-- Celular: abas, uma área por vez -->
+        <div
+          v-if="areaStore.customAreas.length"
+          class="flex shrink-0 gap-1 overflow-x-auto lg:hidden"
+          role="tablist"
+          aria-label="Áreas"
+        >
+          <button
+            v-for="area in areaStore.customAreas"
+            :id="`tab-area-${area.id}`"
+            :key="area.id"
+            type="button"
+            role="tab"
+            class="focus-visible:outline-ring flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap focus-visible:outline-2"
+            :class="activeAreaId === area.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'"
+            :aria-selected="activeAreaId === area.id"
+            :aria-controls="`area-${area.id}`"
+            :data-testid="`tab-area-${area.id}`"
+            @click="activeAreaId = area.id"
+          >
+            <span class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: area.color }" aria-hidden="true" />
+            {{ area.name }}
+          </button>
+        </div>
+
+        <!-- Desktop: colunas de largura fixa lado a lado; a página rola na horizontal e cada coluna na vertical. -->
+        <ul
+          v-if="areaStore.customAreas.length"
+          class="flex min-h-0 flex-1 items-stretch gap-3 overflow-x-auto pb-1"
+          aria-label="Colunas de áreas"
+          data-testid="area-columns"
+        >
           <!-- A Rotina não recebe tarefas do backlog: só as áreas do usuário aparecem. -->
           <li
             v-for="area in areaStore.customAreas"
+            :id="`area-${area.id}`"
             :key="area.id"
-            class="bg-card border-border rounded-card overflow-hidden border"
+            class="bg-card border-border rounded-card min-h-0 w-full min-w-0 flex-col overflow-hidden border lg:w-80 lg:shrink-0"
+            :class="activeAreaId === area.id ? 'flex' : 'hidden lg:flex'"
+            :aria-labelledby="`area-title-${area.id}`"
             :data-testid="`area-${area.id}`"
           >
-            <div class="flex items-center gap-3 p-4">
+            <div class="flex shrink-0 items-center gap-3 p-4">
               <span
                 class="size-3 shrink-0 rounded-full"
                 :style="{ backgroundColor: area.color }"
                 aria-hidden="true"
               />
-              <h2 class="flex-1 truncate font-medium">{{ area.name }}</h2>
+              <h2 :id="`area-title-${area.id}`" class="flex-1 truncate font-medium">{{ area.name }}</h2>
 
               <div class="flex gap-1">
                 <BaseButton
@@ -408,7 +456,7 @@ async function confirmDeleteSuperTask(children: SuperTaskChildrenDestination): P
             </div>
 
             <form
-              class="border-border flex items-center gap-2 border-t px-4 py-3"
+              class="border-border flex shrink-0 items-center gap-2 border-t px-4 py-3"
               novalidate
               @submit.prevent="quickCreate(area)"
             >
@@ -416,20 +464,25 @@ async function confirmDeleteSuperTask(children: SuperTaskChildrenDestination): P
                 v-model="drafts[area.id]"
                 class="flex-1"
                 :aria-label="`Nova tarefa em ${area.name}`"
-                placeholder="Adicionar tarefa (só o título)"
+                placeholder="Adicionar tarefa"
                 :maxlength="200"
                 autocomplete="off"
               />
-              <BaseButton type="submit" variant="outline" :disabled="taskStore.saving">
+              <BaseButton
+                type="submit"
+                variant="outline"
+                size="icon"
+                :aria-label="`Adicionar tarefa em ${area.name}`"
+                :disabled="taskStore.saving"
+              >
                 <Plus class="size-4" aria-hidden="true" />
-                Adicionar
               </BaseButton>
             </form>
 
             <div v-if="taskStore.loading && !taskStore.tasks.length" class="border-border border-t p-4">
               <BaseSkeleton :lines="2" height="h-5" />
             </div>
-            <template v-else>
+            <div v-else class="border-border min-h-0 flex-1 overflow-y-auto border-t">
               <ul v-if="superTaskStore.byArea(area.id).length" :aria-label="`Super tasks de ${area.name}`">
                 <SuperTaskBlock
                   v-for="superTask in superTaskStore.byArea(area.id)"
@@ -452,27 +505,27 @@ async function confirmDeleteSuperTask(children: SuperTaskChildrenDestination): P
                   @task-unlink="(task) => unlinkTask(superTask, task)"
                 />
               </ul>
-              <ul v-if="standaloneByArea(area.id).length" class="border-border border-t">
-              <TaskItem
-                v-for="task in standaloneByArea(area.id)"
-                :key="task.id"
-                :task="task"
-                @edit="openEditTask(task)"
-                @move="askMove(task)"
-                @archive="archiveTask(task)"
-                @unarchive="unarchiveTask(task)"
-                @complete="askComplete(task)"
-                @remove="askRemoveTask(task)"
-                @convert="askConvert(task)"
-              />
+              <ul v-if="standaloneByArea(area.id).length" class="border-border border-t first:border-t-0">
+                <TaskItem
+                  v-for="task in standaloneByArea(area.id)"
+                  :key="task.id"
+                  :task="task"
+                  @edit="openEditTask(task)"
+                  @move="askMove(task)"
+                  @archive="archiveTask(task)"
+                  @unarchive="unarchiveTask(task)"
+                  @complete="askComplete(task)"
+                  @remove="askRemoveTask(task)"
+                  @convert="askConvert(task)"
+                />
               </ul>
               <p
                 v-if="!standaloneByArea(area.id).length && !superTaskStore.byArea(area.id).length"
-                class="text-muted-foreground border-border border-t px-4 py-3 text-sm"
+                class="text-muted-foreground px-4 py-3 text-sm"
               >
                 Nenhuma tarefa nesta área ainda.
               </p>
-            </template>
+            </div>
           </li>
         </ul>
 
