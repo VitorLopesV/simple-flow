@@ -3,7 +3,6 @@ import { Lock } from '@lucide/vue'
 import { computed, onMounted } from 'vue'
 
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import HomeFinances from '@/components/features/HomeFinances.vue'
 import HomeTodayTasks from '@/components/features/HomeTodayTasks.vue'
@@ -11,9 +10,17 @@ import PlanningReminder from '@/components/features/PlanningReminder.vue'
 import SprintScoreboard from '@/components/features/SprintScoreboard.vue'
 import WelcomeGreeting from '@/components/features/WelcomeGreeting.vue'
 import { useHomeStore } from '@/stores/homeStore'
+import type { HomeTask } from '@/types/home'
 import { ORGANIZATION_LOCKED } from '@/utils/features'
 
 const store = useHomeStore()
+
+/** Tarefas de exemplo só para o bloco bloqueado ter a mesma aparência de antes; nada disso vem da API. */
+const PREVIEW_TASKS: HomeTask[] = [
+  { id: 'preview-1', title: 'Revisar a agenda da semana', areaId: 'preview', day: '', time: '08:00', estimateMinutes: 30, difficulty: 'MEDIA', priority: 'ALTA', inSprint: true, done: true, completedAt: null, overdue: false },
+  { id: 'preview-2', title: 'Estudar um tema novo', areaId: 'preview', day: '', time: '10:00', estimateMinutes: 60, difficulty: 'MEDIA', priority: 'MEDIA', inSprint: true, done: false, completedAt: null, overdue: false },
+  { id: 'preview-3', title: 'Organizar documentos', areaId: 'preview', day: '', time: null, estimateMinutes: 30, difficulty: 'MEDIA', priority: 'BAIXA', inSprint: false, done: false, completedAt: null, overdue: false },
+]
 
 // Com o módulo Organização bloqueado não há o que buscar: tarefas, rotina e sprint ficam de fora.
 onMounted(() => {
@@ -42,10 +49,10 @@ const summary = computed(() => store.summary)
             <p class="text-muted-foreground mt-1 text-sm">O que fazer hoje e como está a semana</p>
           </div>
           <span
-            class="bg-muted text-muted-foreground flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase"
+            class="bg-warning-soft text-warning flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase"
           >
             <Lock class="size-3.5" aria-hidden="true" />
-            Em obras · em breve
+            Em breve
           </span>
         </div>
         <div class="pointer-events-none opacity-40 grayscale select-none" inert>
@@ -54,10 +61,17 @@ const summary = computed(() => store.summary)
       </section>
 
       <div class="flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
-        <div class="pointer-events-none flex min-h-0 flex-col opacity-40 grayscale select-none" inert aria-disabled="true">
-          <BaseCard fit title="Tarefas de hoje" class="min-h-48">
-            <BaseSkeleton :lines="4" height="h-6" />
-          </BaseCard>
+        <div class="relative flex min-h-0 flex-col" aria-disabled="true">
+          <div class="pointer-events-none flex min-h-0 flex-1 flex-col opacity-40 grayscale select-none" inert>
+            <HomeTodayTasks :tasks="PREVIEW_TASKS" />
+          </div>
+          <!-- Fora do bloco cinza para manter o amarelo de aviso. -->
+          <span
+            class="bg-warning-soft text-warning absolute top-3 right-4 flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase"
+          >
+            <Lock class="size-3.5" aria-hidden="true" />
+            Em breve
+          </span>
         </div>
         <HomeFinances />
       </div>

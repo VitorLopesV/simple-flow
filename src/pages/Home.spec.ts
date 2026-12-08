@@ -317,12 +317,13 @@ describe('Home: Organização bloqueada', () => {
     return wrapper
   }
 
-  it('mostra progresso e tarefas de hoje cinza e inertes, com o aviso "em obras"', async () => {
+  it('mostra progresso e tarefas de hoje cinza e inertes, com o aviso amarelo "em breve"', async () => {
     const screen = await mountLocked()
 
-    expect(byTestId(screen, 'home-organization-locked').text()).toContain('Em obras')
+    expect(byTestId(screen, 'home-organization-locked').text()).toContain('Em breve')
     expect(screen.findAll('[inert]').length).toBeGreaterThanOrEqual(2)
-    expect(byTestId(screen, 'home-tasks').exists()).toBe(false)
+    expect(screen.find('[inert] [data-testid="home-tasks"]').exists()).toBe(true)
+    expect(screen.findAll('.text-warning').length).toBeGreaterThanOrEqual(2)
     expect(screen.text()).not.toContain('Planejar a semana')
   })
 
