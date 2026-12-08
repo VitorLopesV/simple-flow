@@ -8,10 +8,28 @@
 :root {
   /*
    * Largura da sidebar — usada por AppSidebar (gaveta no mobile, fixa a partir de lg) e pelo
-   * recuo do conteúdo em AppLayout. Cresce com a tela (ver breakpoints abaixo); as grades das
-   * páginas usam `2xl:` para dividir em mais colunas só quando sobra espaço ao lado dela.
+   * recuo do conteúdo em AppLayout. É fluida: encolhe com a largura da tela (15rem até ~1000px,
+   * ~17rem em 1280px) e chega aos 23rem originais a partir de 1920px. As grades das páginas usam
+   * `2xl:` para dividir em mais colunas só quando sobra espaço ao lado dela.
    */
-  --sidebar-width: 20rem;
+  --sidebar-width: clamp(15rem, 5rem + 15vw, 23rem);
+  /*
+   * Medidas internas da sidebar. Horizontais: proporcionais à largura dela. Verticais: proporcionais
+   * à altura da tela (teto = valor original, atingido a partir de ~880px de altura), para os itens
+   * caberem sem rolagem em notebooks. Os mínimos mantêm o texto legível.
+   */
+  --sidebar-logo: min(calc(var(--sidebar-width) * 0.2446), 10.2vh);
+  --sidebar-icon: max(1.5rem, calc(var(--sidebar-width) * 0.0815));
+  --sidebar-icon-lg: max(1.625rem, calc(var(--sidebar-width) * 0.087));
+  --sidebar-title-size: max(1.25rem, calc(var(--sidebar-width) * 0.0652));
+  --sidebar-item-size: max(0.8125rem, calc(var(--sidebar-width) * 0.038));
+  --sidebar-pad-x: max(1.25rem, calc(var(--sidebar-width) * 0.0978));
+  --sidebar-item-pad-x: max(0.875rem, calc(var(--sidebar-width) * 0.0543));
+  --sidebar-gap: max(0.5rem, calc(var(--sidebar-width) * 0.0408));
+  --sidebar-logo-pt: clamp(1rem, 5.2vh, 45px);
+  --sidebar-logo-pb: clamp(0.75rem, 4vh, 35px);
+  --sidebar-item-pad-y: clamp(0.375rem, 1.4vh, 0.75rem);
+  --sidebar-nav-gap: clamp(0.5rem, 1.8vh, 1rem);
   color-scheme: dark;
   --background: oklch(0.19 0.02 260);
   --foreground: oklch(0.96 0.005 250);
@@ -184,13 +202,6 @@ html {
 
 ::-webkit-scrollbar-corner {
   background: transparent;
-}
-
-/* 23rem = +28% sobre os 18rem originais. */
-@media (min-width: 80rem) {
-  :root {
-    --sidebar-width: 23rem;
-  }
 }
 
 @layer utilities {
