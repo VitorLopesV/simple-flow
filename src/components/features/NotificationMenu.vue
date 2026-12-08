@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
           </BaseButton>
         </div>
 
-        <ul v-else-if="count" class="thin-scroll divide-border max-h-[min(51.75rem,90vh)] divide-y overflow-y-auto">
+        <ul v-else-if="count" class="divide-border max-h-[min(51.75rem,90vh)] divide-y overflow-y-auto">
           <li
             v-for="notification in notifications"
             :key="notification.id"
