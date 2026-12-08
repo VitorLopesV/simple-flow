@@ -9,8 +9,10 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import SprintHistoryItem from '@/components/features/SprintHistoryItem.vue'
 import { notify } from '@/composables/useNotify'
 import { useSprintHistoryStore } from '@/stores/sprintHistoryStore'
+import type { SprintHistoryEntry } from '@/types/sprint'
 
 const store = useSprintHistoryStore()
+defineEmits<{ select: [entry: SprintHistoryEntry] }>()
 
 onMounted(() => store.load(1))
 
@@ -52,7 +54,12 @@ watch(
 
     <template v-else>
       <div class="flex flex-col gap-3" :class="store.loading ? 'opacity-60' : ''">
-        <SprintHistoryItem v-for="entry in store.items" :key="entry.sprintId" :entry="entry" />
+        <SprintHistoryItem
+          v-for="entry in store.items"
+          :key="entry.sprintId"
+          :entry="entry"
+          @select="$emit('select', $event)"
+        />
       </div>
       <BasePagination
         :page="store.page"

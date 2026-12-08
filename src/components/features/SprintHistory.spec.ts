@@ -1,9 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import SprintHistory from '@/components/features/SprintHistory.vue'
+import SprintHistoryDetail from '@/components/features/SprintHistoryDetail.vue'
 import SprintHistoryItem from '@/components/features/SprintHistoryItem.vue'
+import SprintHistoryModal from '@/components/features/SprintHistoryModal.vue'
 import { sprintService } from '@/services/sprintService'
 import type { SprintHistoryEntry, SprintHistoryTask } from '@/types/sprint'
 
@@ -139,28 +141,71 @@ describe('SprintHistoryItem', () => {
     expect(wrapper.find('[data-testid="history-reward"]').text()).toBe('Sem recompensa')
   })
 
-  it('o detalhe abre e fecha, com aria-expanded, e mostra tarefas e rotina por dia', async () => {
+  it('clicar no sprint emite select com a entrada', async () => {
     const wrapper = mount(SprintHistoryItem, { props: { entry: ENTRY } })
-    const toggle = wrapper.find('[data-testid="history-toggle-spr_1"]')
-    expect(toggle.attributes('aria-expanded')).toBe('false')
-    expect(wrapper.find('[data-testid="history-detail-spr_1"]').exists()).toBe(false)
+    await wrapper.find('[data-testid="history-toggle-spr_1"]').trigger('click')
+    expect(wrapper.emitted('select')?.[0]).toEqual([ENTRY])
+  })
+})
 
-    await toggle.trigger('click')
-    expect(toggle.attributes('aria-expanded')).toBe('true')
-    const detail = wrapper.find('[data-testid="history-detail-spr_1"]')
-    expect(toggle.attributes('aria-controls')).toBe(detail.attributes('id'))
+describe('SprintHistoryDetail', () => {
+  it('mostra tarefas com o resultado de cada uma e a rotina por dia', () => {
+    const wrapper = mount(SprintHistoryDetail, { props: { entry: ENTRY } })
     expect(wrapper.find('[data-testid="history-task-summary"]').text()).toBe(
       '1 concluídas · 1 atrasadas · 1 não concluídas',
     )
     const tasks = wrapper.findAll('[data-testid="history-task"]')
-    expect(tasks[0].text()).toContain('Concluída')
-    expect(tasks[1].text()).toContain('Concluída com atraso')
-    expect(tasks[2].text()).toContain('Não concluída')
+    expect(tasks[0]!.text()).toContain('Concluída')
+    expect(tasks[1]!.text()).toContain('Concluída com atraso')
+    expect(tasks[2]!.text()).toContain('Não concluída')
     const days = wrapper.findAll('[data-testid="history-routine-day"]')
-    expect(days[0].text()).toContain('Cumprida')
-    expect(days[1].text()).toContain('Não cumprida')
+    expect(days[0]!.text()).toContain('Cumprida')
+    expect(days[1]!.text()).toContain('Não cumprida')
+  })
+})
 
-    await toggle.trigger('click')
-    expect(wrapper.find('[data-testid="history-detail-spr_1"]').exists()).toBe(false)
+describe('SprintHistoryModal', () => {
+  function mountModal() {
+    setActivePinia(createPinia())
+    service.listHistory.mockResolvedValue({ items: [ENTRY], page: 1, pageSize: 10, total: 1, totalPages: 1 })
+    return mount(SprintHistoryModal, { props: { open: true }, attachTo: document.body })
+  }
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+    document.body.style.overflow = ''
+  })
+
+  it('abre na lista, mostra o detalhe ao escolher e volta pelo botão Voltar', async () => {
+    const wrapper = mountModal()
+    await flushPromises()
+    expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('Histórico de sprints')
+    expect(document.body.querySelector('[data-testid="history-back"]')).toBeNull()
+
+    ;(document.body.querySelector('[data-testid="history-toggle-spr_1"]') as HTMLElement).click()
+    await flushPromises()
+    expect(document.body.querySelector('[data-testid="history-detail-spr_1"]')).not.toBeNull()
+    expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('09/11/2026 a 13/11/2026')
+
+    ;(document.body.querySelector('[data-testid="history-back"]') as HTMLElement).click()
+    await flushPromises()
+    expect(document.body.querySelector('[data-testid="history-detail-spr_1"]')).toBeNull()
+    expect(document.body.querySelector('[data-testid="history-back"]')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('fechar e reabrir volta para a lista', async () => {
+    const wrapper = mountModal()
+    await flushPromises()
+    ;(document.body.querySelector('[data-testid="history-toggle-spr_1"]') as HTMLElement).click()
+    await flushPromises()
+    expect(document.body.querySelector('[data-testid="history-detail-spr_1"]')).not.toBeNull()
+
+    await wrapper.setProps({ open: false })
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+    expect(document.body.querySelector('[data-testid="history-detail-spr_1"]')).toBeNull()
+    expect(document.body.querySelector('[data-testid="history-spr_1"]')).not.toBeNull()
+    wrapper.unmount()
   })
 })

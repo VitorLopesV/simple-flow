@@ -9,8 +9,10 @@ const props = withDefaults(
     title: string
     description?: string
     width?: 'sm' | 'md' | 'lg'
+    /** No celular o painel ocupa a tela toda (rolagem interna); de `sm` para cima é o modal de sempre. */
+    fullOnMobile?: boolean
   }>(),
-  { description: '', width: 'md' },
+  { description: '', width: 'md', fullOnMobile: false },
 )
 
 const open = defineModel<boolean>('open', { default: false })
@@ -99,7 +101,8 @@ onBeforeUnmount(() => lockScroll(false))
           :aria-labelledby="titleId"
           :aria-describedby="description ? descriptionId : undefined"
           :class="[
-            'bg-card text-card-foreground border-border max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border shadow-xl sm:rounded-2xl',
+            'bg-card text-card-foreground border-border w-full overflow-y-auto border shadow-xl sm:max-h-[92vh] sm:rounded-2xl',
+            props.fullOnMobile ? 'h-dvh rounded-none sm:h-auto' : 'max-h-[92vh] rounded-t-2xl',
             WIDTHS[props.width],
           ]"
         >

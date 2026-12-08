@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue'
+import { History, Plus } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -9,7 +9,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import CompleteConfirmDialog from '@/components/features/CompleteConfirmDialog.vue'
 import PlanningReminder from '@/components/features/PlanningReminder.vue'
 import SprintAddTaskModal from '@/components/features/SprintAddTaskModal.vue'
-import SprintHistory from '@/components/features/SprintHistory.vue'
+import SprintHistoryModal from '@/components/features/SprintHistoryModal.vue'
 import SprintDayColumn from '@/components/features/SprintDayColumn.vue'
 import SprintMoveDialog from '@/components/features/SprintMoveDialog.vue'
 import SprintRewardCard from '@/components/features/SprintRewardCard.vue'
@@ -31,12 +31,8 @@ const areaStore = useAreaStore()
 const taskStore = useTaskStore()
 const superTaskStore = useSuperTaskStore()
 
-/** Seção exibida: a semana (atual/próximo) ou o histórico dos sprints fechados. */
-const section = ref<'week' | 'history'>('week')
-const SECTION_OPTIONS = [
-  { value: 'week' as const, label: 'Semana' },
-  { value: 'history' as const, label: 'Histórico' },
-]
+/** Pop-up com os sprints fechados. */
+const historyOpen = ref(false)
 
 const addOpen = ref(false)
 const addDay = ref<string | null>(null)
@@ -160,26 +156,31 @@ async function confirmRemove(): Promise<void> {
 <template>
   <PageLayout title="Sprint" description="Planeje e acompanhe a semana, de segunda a sexta">
     <template #actions>
-      <BaseToggleGroup v-model="section" :options="SECTION_OPTIONS" label="Seção do sprint" />
-      <BaseToggleGroup
-        v-if="section === 'week'"
-        :model-value="store.which"
-        :options="[...SPRINT_WHICH_OPTIONS]"
-        label="Sprint exibido"
-        @update:model-value="(value: SprintWhich) => store.select(value)"
-      />
-      <BaseButton v-if="section === 'week'" variant="success" class="!h-11" :disabled="!store.view || store.isClosed" @click="openAdd(null)">
+      <!-- shrink-0: os dois botões ficam sempre lado a lado, o título é que cede espaço. -->
+      <div class="flex shrink-0 items-center gap-2">
+      <BaseButton variant="outline" class="!h-11" aria-haspopup="dialog" data-testid="open-history" @click="historyOpen = true">
+        <History class="size-4" aria-hidden="true" />
+        Histórico
+      </BaseButton>
+      <BaseButton variant="success" class="!h-11" :disabled="!store.view || store.isClosed" @click="openAdd(null)">
         <Plus class="size-4" aria-hidden="true" />
         Adicionar tarefa
       </BaseButton>
+      </div>
     </template>
 
-    <SprintHistory v-if="section === 'history'" class="min-h-0 flex-1 overflow-y-auto" />
-
-    <template v-if="section === 'week'">
-    <p v-if="period" class="text-muted-foreground -mt-2 shrink-0 text-sm" data-testid="sprint-period">
-      {{ store.which === 'current' ? 'Sprint atual' : 'Próximo sprint' }} · {{ period }}
-    </p>
+    <div class="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+      <BaseToggleGroup
+        :model-value="store.which"
+        :options="[...SPRINT_WHICH_OPTIONS]"
+        label="Sprint exibido"
+        size="lg"
+        @update:model-value="(value: SprintWhich) => store.select(value)"
+      />
+      <p v-if="period" class="text-muted-foreground text-sm" data-testid="sprint-period">
+        {{ store.which === 'current' ? 'Sprint atual' : 'Próximo sprint' }} · {{ period }}
+      </p>
+    </div>
 
     <!-- Domingo (America/Sao_Paulo): convida a planejar; no próprio "próximo" não precisa do botão. -->
     <PlanningReminder class="shrink-0">
@@ -261,7 +262,8 @@ async function confirmRemove(): Promise<void> {
         />
       </div>
     </template>
-    </template>
+
+    <SprintHistoryModal v-model:open="historyOpen" />
 
     <SprintAddTaskModal
       v-model:open="addOpen"
