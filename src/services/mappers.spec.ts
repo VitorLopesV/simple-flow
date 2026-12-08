@@ -996,6 +996,21 @@ describe('alertas do sino', () => {
     ])
   })
 
+  it('converte os alertas de contas a vencer e vencidas', () => {
+    const list = toNotifications({
+      hoje: '2026-11-18',
+      alertas: [
+        { id: 'conta-a-vencer:s1:2026-11-19', tipo: 'CONTA_A_VENCER', titulo: 'Conta a vencer', descricao: '"Aluguel" (R$ 1.200,00) vence amanhã.', data: '2026-11-19' },
+        { id: 'conta-vencida:s2', tipo: 'CONTA_VENCIDA', titulo: 'Conta vencida', descricao: '"Luz" (R$ 80,00) venceu em 05/11.', data: '2026-11-05' },
+      ],
+    })
+
+    expect(list).toEqual([
+      { id: 'conta-a-vencer:s1:2026-11-19', kind: 'CONTA_A_VENCER', title: 'Conta a vencer', description: '"Aluguel" (R$ 1.200,00) vence amanhã.', date: '2026-11-19' },
+      { id: 'conta-vencida:s2', kind: 'CONTA_VENCIDA', title: 'Conta vencida', description: '"Luz" (R$ 80,00) venceu em 05/11.', date: '2026-11-05' },
+    ])
+  })
+
   it('lista vazia vira lista vazia', () => {
     expect(toNotifications({ hoje: '2026-11-18', alertas: [] })).toEqual([])
   })

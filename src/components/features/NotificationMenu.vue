@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleCheck, Clock, ListChecks, TriangleAlert, Trophy } from '@lucide/vue'
+import { CalendarClock, CircleCheck, Clock, ListChecks, ReceiptText, TriangleAlert, Trophy } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -49,7 +49,13 @@ const triggerLabel = computed(() => {
 /** Alertas que eram novos quando o popup abriu: ficam destacados até ele fechar, mesmo já marcados como vistos. */
 const highlighted = ref<string[]>([])
 
-const KIND_ICON = { TAREFA_ATRASADA: Clock, ROTINA_INCOMPLETA: ListChecks, RESULTADO_SPRINT: Trophy } as const
+const KIND_ICON = {
+  TAREFA_ATRASADA: Clock,
+  ROTINA_INCOMPLETA: ListChecks,
+  RESULTADO_SPRINT: Trophy,
+  CONTA_A_VENCER: CalendarClock,
+  CONTA_VENCIDA: ReceiptText,
+} as const
 function iconFor(kind: string | undefined) {
   return KIND_ICON[kind as keyof typeof KIND_ICON] ?? null
 }

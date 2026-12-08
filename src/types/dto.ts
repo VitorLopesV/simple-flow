@@ -545,7 +545,7 @@ export interface HomeSummaryDto {
 /** Item de `GET /alertas`. */
 export interface AlertDto {
   id: string
-  tipo: 'TAREFA_ATRASADA' | 'ROTINA_INCOMPLETA' | 'RESULTADO_SPRINT'
+  tipo: 'TAREFA_ATRASADA' | 'ROTINA_INCOMPLETA' | 'RESULTADO_SPRINT' | 'CONTA_A_VENCER' | 'CONTA_VENCIDA'
   titulo: string
   descricao: string
   data: string
