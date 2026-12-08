@@ -58,6 +58,16 @@ export type CardTransactionPayload = Omit<
   'id' | 'cardId' | 'invoiceId' | 'createdAt' | 'updatedAt' | 'seriesId' | 'manuallyEdited'
 >
 
+/**
+ * Edição em lote de débitos do cartão: só categoria e tipo mudam, e o campo ausente
+ * mantém o valor de cada transação.
+ */
+export interface CardTransactionBatchEdit {
+  ids: ID[]
+  categoryId?: ID
+  type?: ExpenseType
+}
+
 /** Valores gravados no banco e devolvidos pela API. */
 export type InvoiceStatus = 'ABERTA' | 'FECHADA' | 'PAGA' | 'ATRASADA'
 

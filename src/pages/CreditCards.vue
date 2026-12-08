@@ -8,6 +8,7 @@ import BaseModal from '@/components/common/BaseModal.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import CardTransactionBatchForm from '@/components/features/CardTransactionBatchForm.vue'
 import CreditCardForm from '@/components/features/CreditCardForm.vue'
 import CreditCardItem from '@/components/features/CreditCardItem.vue'
 import EditedMonthsDialog from '@/components/features/EditedMonthsDialog.vue'
@@ -47,6 +48,9 @@ const debitModalOpen = ref(false)
 const debitConfirmationOpen = ref(false)
 const debitEditing = ref<CardTransaction | null>(null)
 const debitToDelete = ref<CardTransaction | null>(null)
+
+const batchEditOpen = ref(false)
+const batchRemoveOpen = ref(false)
 
 const paymentConfirmationOpen = ref(false)
 const invoiceIdToPay = ref<string | null>(null)
@@ -200,6 +204,78 @@ async function confirmDeleteDebit(): Promise<void> {
   debitConfirmationOpen.value = false
   debitToDelete.value = null
 }
+
+// ---------------------------------------------------------------- lote (seleção múltipla)
+
+const selectedCount = computed(() => creditCardStore.selectedTransactions.length)
+const selectedIds = computed(() => creditCardStore.selectedTransactions.map((item) => item.id))
+const countLabel = (count: number) => `${count} ${count === 1 ? 'transação' : 'transações'}`
+
+const batchRemoveMessage = computed(() => {
+  const recurring = creditCardStore.selectedTransactions.some((item) => item.recurring)
+  const base = `Excluir ${countLabel(selectedCount.value)} também remove o valor da fatura.`
+  return recurring
+    ? `${base} Nas transações recorrentes, os meses seguintes da série também são removidos; os meses anteriores não são afetados.`
+    : `${base} Deseja continuar?`
+})
+
+function openBatchEdit(): void {
+  batchEditOpen.value = true
+}
+
+function askBatchRemove(): void {
+  batchRemoveOpen.value = true
+}
+
+async function saveBatchEdit(edit: { categoryId?: string; type?: ExpenseType }): Promise<void> {
+  const cardId = creditCardStore.selected?.card.id
+  if (!cardId) return
+
+  const payload = { ids: selectedIds.value, ...edit }
+  const count = payload.ids.length
+
+  if (await creditCardStore.updateTransactionsBatch(cardId, payload)) {
+    notify.success('Débitos atualizados', countLabel(count))
+    batchEditOpen.value = false
+  } else if (creditCardStore.editedMonths) {
+    // Trocar para categoria não fixa desliga a recorrência: meses seguintes alterados pedem confirmação.
+    batchEditOpen.value = false
+    seriesChange.ask({
+      action: 'deactivate',
+      description: countLabel(count),
+      months: creditCardStore.editedMonths,
+      run: async () => {
+        if (await creditCardStore.updateTransactionsBatch(cardId, payload, { confirm: true })) {
+          notify.success('Débitos atualizados', countLabel(count))
+        }
+      },
+    })
+  }
+}
+
+async function confirmBatchRemove(): Promise<void> {
+  const cardId = creditCardStore.selected?.card.id
+  if (!cardId) return
+
+  const ids = selectedIds.value
+  const count = ids.length
+
+  if (await creditCardStore.removeTransactionsBatch(cardId, ids)) {
+    notify.success('Débitos excluídos', countLabel(count))
+  } else if (creditCardStore.editedMonths) {
+    seriesChange.ask({
+      action: 'remove',
+      description: countLabel(count),
+      months: creditCardStore.editedMonths,
+      run: async () => {
+        if (await creditCardStore.removeTransactionsBatch(cardId, ids, { confirm: true })) {
+          notify.success('Débitos excluídos', countLabel(count))
+        }
+      },
+    })
+  }
+  batchRemoveOpen.value = false
+}
 </script>
 
 <template>
@@ -312,6 +388,8 @@ async function confirmDeleteDebit(): Promise<void> {
         :type="creditCardStore.type"
         :search="creditCardStore.search"
         :has-active-filter="creditCardStore.hasActiveFilter"
+        :selected-ids="selectedIds"
+        :all-selected="creditCardStore.allSelected"
         @pay="askPaymentConfirmation"
         @new-debit="openNewDebit"
         @edit-debit="openEditDebit"
@@ -320,6 +398,10 @@ async function confirmDeleteDebit(): Promise<void> {
         @update:type="creditCardStore.filterByType($event as ExpenseType | null)"
         @update:search="creditCardStore.setSearch($event)"
         @clear="creditCardStore.clearFilters()"
+        @toggle-selection="creditCardStore.toggleSelection($event)"
+        @toggle-select-all="creditCardStore.toggleSelectAll()"
+        @edit-selected="openBatchEdit"
+        @remove-selected="askBatchRemove"
       />
     </div>
 
@@ -343,6 +425,25 @@ async function confirmDeleteDebit(): Promise<void> {
         @cancel="debitModalOpen = false"
       />
     </BaseModal>
+
+    <BaseModal v-model:open="batchEditOpen" title="Editar transações selecionadas">
+      <CardTransactionBatchForm
+        :count="selectedCount"
+        :categories="categoryOptions"
+        :saving="creditCardStore.saving"
+        @save="saveBatchEdit"
+        @cancel="batchEditOpen = false"
+      />
+    </BaseModal>
+
+    <ConfirmDialog
+      v-model:open="batchRemoveOpen"
+      title="Excluir transações"
+      :message="batchRemoveMessage"
+      confirm-text="Excluir"
+      :loading="creditCardStore.saving"
+      @confirm="confirmBatchRemove"
+    />
 
     <ConfirmDialog
       v-model:open="debitConfirmationOpen"

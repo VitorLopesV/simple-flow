@@ -180,6 +180,18 @@ export type CardTransactionPayloadDto = Omit<
   'id' | 'cartaoId' | 'faturaId' | 'criadoEm' | 'atualizadoEm' | 'serieId' | 'editadoManualmente'
 >
 
+/** Corpo de `PATCH /cartoes/:cartaoId/transacoes/lote`; ao menos um entre `categoriaId` e `tipo`. */
+export interface CardTransactionBatchEditDto {
+  ids: ID[]
+  categoriaId?: ID
+  tipo?: ExpenseType
+}
+
+/** Corpo de `POST /cartoes/:cartaoId/transacoes/lote/remover`. */
+export interface CardTransactionBatchRemoveDto {
+  ids: ID[]
+}
+
 export interface DetailedInvoiceDto {
   id: ID
   cartaoId: ID
@@ -207,8 +219,10 @@ export interface CreditCardWithInvoiceDto {
  */
 export interface EditedMonthsConflictDto {
   message: string
-  /** Competências `YYYY-MM` dos meses alterados. */
-  mesesAlterados: string[]
+  /** Competências `YYYY-MM` dos meses alterados (campo do backend atual: `mesesAfetados`). */
+  mesesAfetados?: string[]
+  /** Nome antigo do campo, ainda aceito. */
+  mesesAlterados?: string[]
 }
 
 // ---------------------------------------------------------------- competências

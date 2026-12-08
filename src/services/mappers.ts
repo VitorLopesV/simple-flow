@@ -25,6 +25,7 @@ import type { Task, TaskEdit, TaskPayload } from '@/types/task'
 import type { Paginated, SeriesPoint } from '@/types/common'
 import type {
   CardTransaction,
+  CardTransactionBatchEdit,
   CardTransactionPayload,
   CreditCard,
   CreditCardPayload,
@@ -41,6 +42,8 @@ import type {
   HomeTaskDto,
   AreaDto,
   AreaPayloadDto,
+  CardTransactionBatchEditDto,
+  CardTransactionBatchRemoveDto,
   CardTransactionDto,
   CardTransactionPayloadDto,
   CategoryDto,
@@ -310,6 +313,20 @@ export function toCardTransactionPayloadDto(
     recorrente: payload.recurring,
     observacao: payload.notes,
   }
+}
+
+export function toCardTransactionBatchEditDto(
+  edit: CardTransactionBatchEdit,
+): CardTransactionBatchEditDto {
+  return {
+    ids: edit.ids,
+    ...(edit.categoryId !== undefined && { categoriaId: edit.categoryId }),
+    ...(edit.type !== undefined && { tipo: edit.type }),
+  }
+}
+
+export function toCardTransactionBatchRemoveDto(ids: string[]): CardTransactionBatchRemoveDto {
+  return { ids }
 }
 
 export function toDetailedInvoice(dto: DetailedInvoiceDto): DetailedInvoice {

@@ -458,3 +458,179 @@ describe('transação recorrente com mês seguinte alterado (mock)', () => {
     expect(db.cardTransactions).toHaveLength(0)
   })
 })
+
+describe('lote de transações (mock)', () => {
+  const fixedCategory = () => db.categories.find((category) => category.name === 'Despesa Fixa')!.id
+  const variableCategory = () => db.categories.find((category) => category.name === 'Despesa Variável')!.id
+  const incomeCategory = () => db.categories.find((category) => category.movement === 'ENTRADA')!.id
+
+  async function plain(amount: number, overrides: Partial<CardTransactionPayload> = {}) {
+    return creditCardService.createTransaction('car_a', transactionPayload({ amount, ...overrides }))
+  }
+
+  describe('updateTransactionsBatch', () => {
+    it('aplica a mesma categoria e o mesmo tipo às transações e as marca como editadas', async () => {
+      const first = await plain(10)
+      const second = await plain(20)
+
+      const result = await creditCardService.updateTransactionsBatch('car_a', {
+        ids: [first.id, second.id],
+        categoryId: variableCategory(),
+        type: 'LAZER',
+      })
+
+      expect(result.map((item) => [item.id, item.categoryId, item.type, item.manuallyEdited])).toEqual([
+        [first.id, variableCategory(), 'LAZER', true],
+        [second.id, variableCategory(), 'LAZER', true],
+      ])
+      expect(db.cardTransactions.every((item) => item.type === 'LAZER')).toBe(true)
+    })
+
+    it('o campo ausente mantém o valor de cada transação', async () => {
+      const first = await plain(10, { type: 'TRANSPORTE' })
+      const second = await plain(20, { type: 'LAZER' })
+
+      await creditCardService.updateTransactionsBatch('car_a', { ids: [first.id, second.id], categoryId: variableCategory() })
+
+      expect(db.cardTransactions.map((item) => item.type)).toEqual(['TRANSPORTE', 'LAZER'])
+    })
+
+    it('não marca como editada a transação que já tinha o valor pedido', async () => {
+      const same = await plain(10, { type: 'LAZER' })
+      const other = await plain(20, { type: 'OUTROS' })
+
+      const result = await creditCardService.updateTransactionsBatch('car_a', { ids: [same.id, other.id], type: 'LAZER' })
+
+      expect(result.map((item) => item.manuallyEdited)).toEqual([undefined, true])
+    })
+
+    it('tudo ou nada: transação inexistente ou de outro cartão rejeita sem alterar nada', async () => {
+      const mine = await plain(10)
+      const other = await creditCardService.createTransaction('car_b', transactionPayload())
+
+      await expect(
+        creditCardService.updateTransactionsBatch('car_a', { ids: [mine.id, 'trc_x'], type: 'LAZER' }),
+      ).rejects.toThrow('Transação não encontrada.')
+      await expect(
+        creditCardService.updateTransactionsBatch('car_a', { ids: [mine.id, other.id], type: 'LAZER' }),
+      ).rejects.toThrow('Transação não encontrada.')
+
+      expect(db.cardTransactions.find((item) => item.id === mine.id)!.type).toBe('OUTROS')
+    })
+
+    it('categoria que não é de saída rejeita sem alterar nada', async () => {
+      const created = await plain(10)
+
+      await expect(
+        creditCardService.updateTransactionsBatch('car_a', { ids: [created.id], categoryId: incomeCategory() }),
+      ).rejects.toThrow('Categoria inválida.')
+      await expect(
+        creditCardService.updateTransactionsBatch('car_a', { ids: [created.id], categoryId: 'cat_x' }),
+      ).rejects.toThrow('Categoria inválida.')
+
+      expect(db.cardTransactions[0]!.categoryId).toBe('cat_1')
+    })
+
+    it('categoria não fixa desliga a recorrência e remove os meses seguintes', async () => {
+      const recurring = await plain(55, { categoryId: fixedCategory(), recurring: true })
+      expect(db.cardTransactions).toHaveLength(2)
+
+      const result = await creditCardService.updateTransactionsBatch('car_a', {
+        ids: [recurring.id],
+        categoryId: variableCategory(),
+      })
+
+      expect(db.cardTransactions).toHaveLength(1)
+      expect(result[0]).toMatchObject({ id: recurring.id, recurring: false, manuallyEdited: true })
+      expect(db.invoices.find((invoice) => invoice.referenceMonth === '2026-09')!.total).toBe(0)
+    })
+
+    it('mês seguinte alterado pede confirmação sem alterar nada; confirmado, segue', async () => {
+      const recurring = await plain(55, { categoryId: fixedCategory(), recurring: true })
+      const september = db.cardTransactions.find((item) => item.id !== recurring.id)!
+      await creditCardService.updateTransaction(
+        'car_a',
+        september.id,
+        transactionPayload({ date: september.date, amount: 60, categoryId: fixedCategory(), recurring: true }),
+      )
+      const batch = { ids: [recurring.id], categoryId: variableCategory() }
+
+      const error = await creditCardService.updateTransactionsBatch('car_a', batch).catch((e: unknown) => e)
+      expect(error).toBeInstanceOf(EditedMonthsError)
+      expect((error as EditedMonthsError).months).toEqual(['2026-09'])
+      expect(db.cardTransactions).toHaveLength(2)
+      expect(db.cardTransactions.find((item) => item.id === recurring.id)!.recurring).toBe(true)
+
+      await creditCardService.updateTransactionsBatch('car_a', batch, { confirm: true })
+      expect(db.cardTransactions).toHaveLength(1)
+    })
+
+    it('mês seguinte que também está no lote some junto com a série e fica fora do resultado', async () => {
+      const recurring = await plain(55, { categoryId: fixedCategory(), recurring: true })
+      const september = db.cardTransactions.find((item) => item.id !== recurring.id)!
+
+      const result = await creditCardService.updateTransactionsBatch('car_a', {
+        ids: [recurring.id, september.id],
+        categoryId: variableCategory(),
+      })
+
+      expect(result.map((item) => item.id)).toEqual([recurring.id])
+      expect(db.cardTransactions.map((item) => item.id)).toEqual([recurring.id])
+    })
+  })
+
+  describe('removeTransactionsBatch', () => {
+    it('remove todas e recalcula o total de cada fatura', async () => {
+      const a = await plain(100)
+      const b = await plain(50)
+      const c = await plain(10, { date: '2026-09-10' })
+
+      await creditCardService.removeTransactionsBatch('car_a', [a.id, c.id])
+
+      expect(db.cardTransactions.map((item) => item.id)).toEqual([b.id])
+      expect(db.invoices.find((invoice) => invoice.referenceMonth === '2026-08')!.total).toBe(50)
+      expect(db.invoices.find((invoice) => invoice.referenceMonth === '2026-09')!.total).toBe(0)
+    })
+
+    it('tudo ou nada: transação inexistente ou de outro cartão rejeita sem remover nada', async () => {
+      const mine = await plain(10)
+      const other = await creditCardService.createTransaction('car_b', transactionPayload())
+
+      await expect(creditCardService.removeTransactionsBatch('car_a', [mine.id, 'trc_x'])).rejects.toThrow(
+        'Transação não encontrada.',
+      )
+      await expect(creditCardService.removeTransactionsBatch('car_a', [mine.id, other.id])).rejects.toThrow(
+        'Transação não encontrada.',
+      )
+
+      expect(db.cardTransactions).toHaveLength(2)
+    })
+
+    it('série: remove o mês e os seguintes; alterado exige confirmação', async () => {
+      const recurring = await plain(55, { categoryId: fixedCategory(), recurring: true })
+      const september = db.cardTransactions.find((item) => item.id !== recurring.id)!
+      await creditCardService.updateTransaction(
+        'car_a',
+        september.id,
+        transactionPayload({ date: september.date, amount: 60, categoryId: fixedCategory(), recurring: true }),
+      )
+
+      const error = await creditCardService.removeTransactionsBatch('car_a', [recurring.id]).catch((e: unknown) => e)
+      expect(error).toBeInstanceOf(EditedMonthsError)
+      expect((error as EditedMonthsError).months).toEqual(['2026-09'])
+      expect(db.cardTransactions).toHaveLength(2)
+
+      await creditCardService.removeTransactionsBatch('car_a', [recurring.id], { confirm: true })
+      expect(db.cardTransactions).toHaveLength(0)
+    })
+
+    it('duas da mesma série no lote não removem o mesmo registro duas vezes', async () => {
+      const recurring = await plain(55, { categoryId: fixedCategory(), recurring: true })
+      const september = db.cardTransactions.find((item) => item.id !== recurring.id)!
+
+      await creditCardService.removeTransactionsBatch('car_a', [recurring.id, september.id])
+
+      expect(db.cardTransactions).toHaveLength(0)
+    })
+  })
+})

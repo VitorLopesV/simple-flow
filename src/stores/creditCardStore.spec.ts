@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { EditedMonthsError } from '@/services/http'
 import { creditCardService } from '@/services/creditCardService'
 import { useCreditCardStore } from '@/stores/creditCardStore'
 import { usePeriodStore } from '@/stores/periodStore'
@@ -22,6 +23,8 @@ vi.mock('@/services/creditCardService', () => ({
     createTransaction: vi.fn(),
     updateTransaction: vi.fn(),
     removeTransaction: vi.fn(),
+    updateTransactionsBatch: vi.fn(),
+    removeTransactionsBatch: vi.fn(),
     payInvoice: vi.fn(),
   },
 }))
@@ -142,6 +145,8 @@ beforeEach(() => {
   service.createTransaction.mockResolvedValue(transaction('created'))
   service.updateTransaction.mockResolvedValue(transaction('t1'))
   service.removeTransaction.mockResolvedValue(undefined)
+  service.updateTransactionsBatch.mockResolvedValue([])
+  service.removeTransactionsBatch.mockResolvedValue(undefined)
   service.payInvoice.mockResolvedValue(undefined)
 })
 
@@ -714,5 +719,189 @@ describe('ações', () => {
     await promessa
 
     expect(store.saving).toBe(false)
+  })
+})
+
+describe('seleção múltipla e lote', () => {
+  const transactions = [
+    transaction('t1', { type: 'LAZER', categoryId: 'c1' }),
+    transaction('t2', { type: 'LAZER', categoryId: 'c2' }),
+    transaction('t3', { type: 'CONTA', categoryId: 'c1' }),
+  ]
+  const ids = (list: CardTransaction[]) => list.map((t) => t.id)
+
+  async function storeWithTransactions() {
+    return storeWith([withInvoice('A', { invoice: { transactions } }), withInvoice('B')])
+  }
+
+  it('toggleSelection marca e desmarca', async () => {
+    const store = await storeWithTransactions()
+
+    store.toggleSelection('t1')
+    store.toggleSelection('t3')
+    expect(ids(store.selectedTransactions)).toEqual(['t1', 't3'])
+
+    store.toggleSelection('t1')
+    expect(ids(store.selectedTransactions)).toEqual(['t3'])
+  })
+
+  it('toggleSelectAll marca todas as da fatura e, estando todas marcadas, desmarca', async () => {
+    const store = await storeWithTransactions()
+
+    store.toggleSelectAll()
+    expect(ids(store.selectedTransactions)).toEqual(['t1', 't2', 't3'])
+    expect(store.allSelected).toBe(true)
+
+    store.toggleSelectAll()
+    expect(store.selectedTransactions).toEqual([])
+    expect(store.allSelected).toBe(false)
+  })
+
+  it('toggleSelectAll respeita o filtro em exibição', async () => {
+    const store = await storeWithTransactions()
+    store.filterByType('LAZER')
+
+    store.toggleSelectAll()
+
+    expect(ids(store.selectedTransactions)).toEqual(['t1', 't2'])
+    expect(store.allSelected).toBe(true)
+  })
+
+  it('a seleção efetiva só inclui o que está visível: mudar o filtro não deixa item escondido na ação', async () => {
+    const store = await storeWithTransactions()
+    store.toggleSelectAll()
+
+    store.filterByCategory('c1')
+
+    expect(ids(store.selectedTransactions)).toEqual(['t1', 't3'])
+  })
+
+  it('allSelected é falso sem transações', async () => {
+    const store = await storeWith([withInvoice('A', { invoice: null })])
+
+    expect(store.allSelected).toBe(false)
+  })
+
+  it('recarregar a fatura limpa a seleção', async () => {
+    const store = await storeWithTransactions()
+    store.toggleSelection('t1')
+
+    await store.load()
+
+    expect(store.selectedIds).toEqual([])
+  })
+
+  it('trocar de cartão limpa a seleção; escolher o mesmo cartão não', async () => {
+    const store = await storeWithTransactions()
+    store.toggleSelection('t1')
+
+    store.select('A')
+    expect(store.selectedIds).toEqual(['t1'])
+
+    store.select('B')
+    expect(store.selectedIds).toEqual([])
+  })
+
+  it('trocar o mês (recarga do período) limpa a seleção', async () => {
+    const store = await storeWithTransactions()
+    store.toggleSelection('t1')
+
+    usePeriodStore().set({ month: 9, year: 2026 })
+    await store.load()
+
+    expect(store.selectedIds).toEqual([])
+  })
+
+  describe('updateTransactionsBatch', () => {
+    it('sucesso: chama o service, recarrega e limpa a seleção', async () => {
+      const store = await storeWithTransactions()
+      store.toggleSelection('t1')
+
+      const ok = await store.updateTransactionsBatch('A', { ids: ['t1'], type: 'CONTA' })
+
+      expect(ok).toBe(true)
+      expect(service.updateTransactionsBatch).toHaveBeenCalledWith('A', { ids: ['t1'], type: 'CONTA' }, {})
+      expect(service.listWithInvoices).toHaveBeenCalledTimes(2)
+      expect(store.selectedIds).toEqual([])
+      expect(store.saving).toBe(false)
+    })
+
+    it('falha: false, erro preenchido, sem recarregar e mantendo a seleção', async () => {
+      service.updateTransactionsBatch.mockRejectedValue(new Error('Falha específica'))
+      const store = await storeWithTransactions()
+      store.toggleSelection('t1')
+
+      const ok = await store.updateTransactionsBatch('A', { ids: ['t1'], type: 'CONTA' })
+
+      expect(ok).toBe(false)
+      expect(store.error).toBe('Falha específica')
+      expect(service.listWithInvoices).toHaveBeenCalledTimes(1)
+      expect(store.selectedIds).toEqual(['t1'])
+      expect(store.saving).toBe(false)
+    })
+
+    it('falha sem mensagem aproveitável usa o texto padrão', async () => {
+      service.updateTransactionsBatch.mockRejectedValue('quebrou')
+      const store = await storeWithTransactions()
+
+      await store.updateTransactionsBatch('A', { ids: ['t1'], type: 'CONTA' })
+
+      expect(store.error).toBe('Não foi possível atualizar os débitos.')
+    })
+
+    it('meses alterados: false, guarda os meses e não preenche erro', async () => {
+      service.updateTransactionsBatch.mockRejectedValue(new EditedMonthsError(['2026-10']))
+      const store = await storeWithTransactions()
+
+      const ok = await store.updateTransactionsBatch('A', { ids: ['t1'], categoryId: 'c1' })
+
+      expect(ok).toBe(false)
+      expect(store.editedMonths).toEqual(['2026-10'])
+      expect(store.error).toBeNull()
+    })
+  })
+
+  describe('removeTransactionsBatch', () => {
+    it('sucesso: chama o service com as opções, recarrega e limpa a seleção', async () => {
+      const store = await storeWithTransactions()
+      store.toggleSelectAll()
+
+      const ok = await store.removeTransactionsBatch('A', ['t1', 't2'], { confirm: true })
+
+      expect(ok).toBe(true)
+      expect(service.removeTransactionsBatch).toHaveBeenCalledWith('A', ['t1', 't2'], { confirm: true })
+      expect(store.selectedIds).toEqual([])
+    })
+
+    it('falha: false, erro preenchido e sem recarregar', async () => {
+      service.removeTransactionsBatch.mockRejectedValue(new Error('Falha específica'))
+      const store = await storeWithTransactions()
+
+      const ok = await store.removeTransactionsBatch('A', ['t1'])
+
+      expect(ok).toBe(false)
+      expect(store.error).toBe('Falha específica')
+      expect(service.listWithInvoices).toHaveBeenCalledTimes(1)
+    })
+
+    it('falha sem mensagem aproveitável usa o texto padrão', async () => {
+      service.removeTransactionsBatch.mockRejectedValue('quebrou')
+      const store = await storeWithTransactions()
+
+      await store.removeTransactionsBatch('A', ['t1'])
+
+      expect(store.error).toBe('Não foi possível excluir os débitos.')
+    })
+
+    it('meses alterados: false e guarda os meses', async () => {
+      service.removeTransactionsBatch.mockRejectedValue(new EditedMonthsError(['2026-11']))
+      const store = await storeWithTransactions()
+
+      const ok = await store.removeTransactionsBatch('A', ['t1'])
+
+      expect(ok).toBe(false)
+      expect(store.editedMonths).toEqual(['2026-11'])
+      expect(store.error).toBeNull()
+    })
   })
 })
