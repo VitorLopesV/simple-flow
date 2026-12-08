@@ -1,15 +1,32 @@
 import type { AlertsDto } from '@/types/dto'
 import type { AppNotification, NotificationKind } from '@/types/notification'
+import { isExpenseOverdue } from '@/types/expense'
+import { formatCurrency } from '@/utils/currencyFormatter'
 import { formatDate, toISODate } from '@/utils/dateFormatter'
 import { addDays, mondayOf } from '@/utils/sprint'
 import { wouldBeLate } from '@/utils/taskCompletion'
 import { http, USE_MOCK } from './http'
 import { toNotifications } from './mappers'
-import { delay } from './mock'
+import { delay, mockDb } from './mock'
 import { sprintService } from './sprintService'
 
-/** Mesma ordem do backend no mesmo dia: resultado, rotina, tarefas. */
-const KIND_ORDER: Record<NotificationKind, number> = { RESULTADO_SPRINT: 0, ROTINA_INCOMPLETA: 1, TAREFA_ATRASADA: 2 }
+/** Mesma ordem do backend no mesmo dia: resultado, rotina, contas vencidas, contas a vencer, tarefas. */
+const KIND_ORDER: Record<NotificationKind, number> = {
+  RESULTADO_SPRINT: 0,
+  ROTINA_INCOMPLETA: 1,
+  CONTA_VENCIDA: 2,
+  CONTA_A_VENCER: 3,
+  TAREFA_ATRASADA: 4,
+}
+/** "A vencer": saída pendente que vence de hoje até hoje + 3 dias; vencida só alerta nos últimos 60 dias (como o backend). */
+const DUE_SOON_DAYS = 3
+const OVERDUE_LOOKBACK_DAYS = 60
+
+function dueWhen(dueDate: string, today: string): string {
+  if (dueDate === today) return 'vence hoje'
+  if (dueDate === addDays(today, 1)) return 'vence amanhã'
+  return `vence em ${shortDate(dueDate)}`
+}
 /** A rotina incompleta só alerta a partir das 20:00. */
 const ROUTINE_ALERT_HOUR = 20
 
@@ -21,7 +38,8 @@ export const notificationService = {
   /**
    * Alertas do módulo Organização, calculados na hora (nada é gravado), como `GET /alertas` (#75):
    * tarefa atrasada do sprint aberto, rotina do dia incompleta depois das 20h e o resultado do sprint
-   * recém-fechado (fim de semana). Ordem: data decrescente, tipo e id.
+   * recém-fechado (fim de semana), mais as contas a vencer (até 3 dias) e vencidas (saídas pendentes e faturas de
+   * cartão em aberto), que valem em qualquer dia. Ordem: data decrescente, tipo e id.
    */
   async list(): Promise<AppNotification[]> {
     if (USE_MOCK) {
@@ -68,6 +86,23 @@ export const notificationService = {
             date: today,
           })
         }
+      }
+
+      const db = await mockDb()
+      for (const expense of db.expensesWithInvoices()) {
+        const due = expense.dueDate
+        if (expense.status !== 'PENDENTE' || !due) continue
+        if (due < addDays(today, -OVERDUE_LOOKBACK_DAYS) || due > addDays(today, DUE_SOON_DAYS)) continue
+        // O Intl usa espaço sem quebra após "R$"; o backend normaliza para espaço comum.
+        const label = `"${expense.description}" (${formatCurrency(expense.amount).replace(/ /g, ' ')})`
+        const overdue = isExpenseOverdue(expense, today)
+        alerts.push({
+          id: overdue ? `conta-vencida:${expense.id}` : `conta-a-vencer:${expense.id}:${due}`,
+          kind: overdue ? 'CONTA_VENCIDA' : 'CONTA_A_VENCER',
+          title: overdue ? 'Conta vencida' : 'Conta a vencer',
+          description: overdue ? `${label} venceu em ${shortDate(due)}.` : `${label} ${dueWhen(due, today)}.`,
+          date: due,
+        })
       }
 
       alerts.sort(

@@ -250,6 +250,22 @@ describe('novos alertas, carregamento e erro', () => {
     expect(items[1]!.find('svg').exists()).toBe(false)
   })
 
+  it('contas a vencer e vencidas também têm ícone, e o contador do sino as conta', async () => {
+    const screen = mountWith({
+      notifications: [
+        { ...NOTIFICATIONS[0]!, id: 'c1', kind: 'CONTA_A_VENCER' },
+        { ...NOTIFICATIONS[1]!, id: 'c2', kind: 'CONTA_VENCIDA' },
+      ],
+    })
+
+    expect(screen.get('button').attributes('aria-label')).toBe('Notificações: 2 alertas novos')
+    await open(screen)
+
+    const items = screen.findAll('[data-testid="notification-item"]')
+    expect(items[0]!.find('svg').exists()).toBe(true)
+    expect(items[1]!.find('svg').exists()).toBe(true)
+  })
+
   it('carregando sem alertas: mostra o esqueleto, não o estado vazio', async () => {
     const screen = mountWith({ notifications: [], loading: true })
 

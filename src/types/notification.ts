@@ -1,7 +1,12 @@
 import type { ID } from './common'
 
 /** Tipos de alerta do módulo Organização, como a API (`GET /alertas`) os devolve. */
-export type NotificationKind = 'TAREFA_ATRASADA' | 'ROTINA_INCOMPLETA' | 'RESULTADO_SPRINT'
+export type NotificationKind =
+  | 'TAREFA_ATRASADA'
+  | 'ROTINA_INCOMPLETA'
+  | 'RESULTADO_SPRINT'
+  | 'CONTA_A_VENCER'
+  | 'CONTA_VENCIDA'
 
 /**
  * Alerta exibido no popup de notificações do cabeçalho.
