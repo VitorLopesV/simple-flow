@@ -169,34 +169,22 @@ describe('createTransaction: parcelamento', () => {
     expect(service.createTransaction).toHaveBeenCalledWith('A', payload)
   })
 
-  it('3 parcelas de R$ 100,00 dão 33,34 / 33,33 / 33,33, com o resto nas primeiras', async () => {
+  it('10 parcelas de R$ 120,00 criam 10 transações de R$ 120,00, sem divisão nem arredondamento', async () => {
     const store = useCreditCardStore()
 
-    await store.createTransaction('A', transactionPayload({ amount: 100, totalInstallments: 3 }))
+    await store.createTransaction('A', transactionPayload({ amount: 120, totalInstallments: 10 }))
 
-    expect(sentInstallments().map((p) => p.payload.amount)).toEqual([33.34, 33.33, 33.33])
+    const amounts = sentInstallments().map((p) => p.payload.amount)
+    expect(amounts).toHaveLength(10)
+    expect(amounts.every((amount) => amount === 120)).toBe(true)
   })
 
-  it.each([
-    [100, 3],
-    [100, 7],
-    [19.99, 3],
-    [1234.56, 12],
-    [99.99, 10],
-    [0.1 + 0.2, 3],
-    [0.05, 4],
-    [1000, 6],
-  ])('a soma das parcelas de %f em %i vezes é exatamente o valor original', async (amount, installments) => {
+  it.each([19.99, 33.33, 0.05, 1234.56])('o valor da parcela %f é enviado exatamente como informado', async (amount) => {
     const store = useCreditCardStore()
 
-    await store.createTransaction('A', transactionPayload({ amount, totalInstallments: installments }))
+    await store.createTransaction('A', transactionPayload({ amount, totalInstallments: 3 }))
 
-    const cents = sentInstallments().map((p) => Math.round(p.payload.amount * 100))
-    expect(cents).toHaveLength(installments)
-    expect(cents.reduce((sum, c) => sum + c, 0)).toBe(Math.round(amount * 100))
-    // O resto fica nas primeiras: nunca uma parcela posterior maior que a anterior.
-    for (let i = 1; i < cents.length; i += 1) expect(cents[i]!).toBeLessThanOrEqual(cents[i - 1]!)
-    expect(Math.max(...cents) - Math.min(...cents)).toBeLessThanOrEqual(1)
+    expect(sentInstallments().map((p) => p.payload.amount)).toEqual([amount, amount, amount])
   })
 
   it('numera as parcelas de 1 a N com totalInstallments e preserva os demais campos', async () => {

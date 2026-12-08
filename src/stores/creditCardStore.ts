@@ -16,14 +16,6 @@ import type { ExpenseType } from '@/types/expense'
 import { addMonths, dayInPeriod, fromReferenceMonth, toDate } from '@/utils/dateFormatter'
 import { usePeriodStore } from './periodStore'
 
-/** Divide um valor em `n` parcelas (centavos inteiros), sobrando o resto para as primeiras. */
-function splitIntoInstallments(amount: number, n: number): number[] {
-  const totalCents = Math.round(amount * 100)
-  const base = Math.floor(totalCents / n)
-  const remainder = totalCents - base * n
-  return Array.from({ length: n }, (_, i) => (base + (i < remainder ? 1 : 0)) / 100)
-}
-
 export const useCreditCardStore = defineStore('creditCard', () => {
   const periodStore = usePeriodStore()
 
@@ -175,19 +167,17 @@ export const useCreditCardStore = defineStore('creditCard', () => {
       if (totalInstallments <= 1) {
         await creditCardService.createTransaction(cardId, payload)
       } else {
-        // Compra parcelada: uma transação por competência futura, valor dividido
-        // (resto fica com as primeiras parcelas), mesmo dia do mês da compra.
-        const amounts = splitIntoInstallments(payload.amount, totalInstallments)
+        // Compra parcelada: `payload.amount` é o valor de cada parcela (sem divisão nem
+        // arredondamento); uma transação por competência futura, mesmo dia do mês da compra.
         const day = toDate(payload.date).getDate()
         const baseMonth = fromReferenceMonth(payload.date.slice(0, 7))
 
         // Cada parcela cai numa competência distinta (fatura própria), então as
         // requisições são independentes e disparadas em paralelo, não em série.
         await Promise.all(
-          amounts.map((amount, i) =>
+          Array.from({ length: totalInstallments }, (_, i) =>
             creditCardService.createTransaction(cardId, {
               ...payload,
-              amount,
               date: dayInPeriod(addMonths(baseMonth, i), day),
               installment: i + 1,
               totalInstallments,
