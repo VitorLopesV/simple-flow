@@ -67,4 +67,15 @@ describe('AppSidebar', () => {
     expect(html).toContain('py-(--sidebar-item-pad-y)')
     expect(html).not.toMatch(/size-\[(30|90)px\]/)
   })
+
+  it('separa os grupos só com espaço fluido, sem linha divisória, e mantém o rótulo colado aos itens', async () => {
+    const wrapper = await mountSidebar('/home')
+
+    const nav = wrapper.find('nav')
+    expect(nav.classes()).toContain('gap-(--sidebar-nav-gap)')
+    expect(nav.classes()).toContain('overflow-y-auto')
+    expect(nav.find('hr').exists()).toBe(false)
+    expect(nav.html()).not.toMatch(/divide-|border-t|border-b/)
+    expect(nav.find('h2').classes()).toContain('mb-1')
+  })
 })
