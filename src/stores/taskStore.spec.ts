@@ -66,7 +66,7 @@ describe('taskStore', () => {
     expect(store.byArea('a').map((item) => item.id)).toEqual(['1', '3'])
     expect(store.byArea('b')).toHaveLength(1)
     expect(store.isEmpty).toBe(false)
-    expect(service.list).toHaveBeenCalledWith({ includeArchived: false })
+    expect(service.list).toHaveBeenCalledWith()
   })
 
   it('guarda o erro de carregamento e esvazia a lista', async () => {
@@ -79,11 +79,37 @@ describe('taskStore', () => {
     expect(store.loading).toBe(false)
   })
 
-  it('recarrega incluindo arquivadas ao ligar o filtro', async () => {
+  it('a lista principal nunca pede as arquivadas', async () => {
     service.list.mockResolvedValue([])
     const store = useTaskStore()
-    await store.setShowArchived(true)
+    await store.load()
+    expect(service.list).toHaveBeenCalledWith()
+  })
+
+  it('carrega só as arquivadas, da mais recente para a mais antiga', async () => {
+    service.list.mockResolvedValue([
+      { ...task('1'), archived: true, archivedAt: '2026-11-01T10:00:00.000Z' },
+      { ...task('2') },
+      { ...task('3'), archived: true, archivedAt: '2026-11-05T10:00:00.000Z' },
+    ])
+    const store = useTaskStore()
+    await store.loadArchived()
+
     expect(service.list).toHaveBeenCalledWith({ includeArchived: true })
+    expect(store.archivedTasks.map((item) => item.id)).toEqual(['3', '1'])
+    expect(store.archivedLoaded).toBe(true)
+    expect(store.archivedLoading).toBe(false)
+  })
+
+  it('erro ao carregar as arquivadas fica separado do erro da lista', async () => {
+    service.list.mockRejectedValue(new Error('x'))
+    const store = useTaskStore()
+    await store.loadArchived()
+
+    expect(store.archivedError).toBeTruthy()
+    expect(store.error).toBeNull()
+    expect(store.archivedTasks).toEqual([])
+    expect(store.archivedLoaded).toBe(false)
   })
 
   it('mutações recarregam a lista e retornam sucesso', async () => {
