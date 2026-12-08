@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { Lock } from '@lucide/vue'
 import { computed, onMounted } from 'vue'
 
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseComingSoon from '@/components/common/BaseComingSoon.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import HomeFinances from '@/components/features/HomeFinances.vue'
 import HomeTodayTasks from '@/components/features/HomeTodayTasks.vue'
@@ -26,21 +27,41 @@ const summary = computed(() => store.summary)
   <div class="flex h-full min-h-0 w-full flex-col gap-4">
     <WelcomeGreeting class="mb-2.5 shrink-0" />
 
-    <!-- Organização bloqueada: um aviso "em obras" no lugar do progresso e das tarefas; as finanças seguem livres. -->
-    <div
-      v-if="ORGANIZATION_LOCKED"
-      class="flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]"
-    >
+    <!-- Organização bloqueada: progresso e tarefas aparecem cinza e inertes (sem clique nem foco); as finanças seguem livres. -->
+    <template v-if="ORGANIZATION_LOCKED">
       <h1 class="sr-only">Início</h1>
-      <BaseComingSoon
-        class="min-h-72 lg:min-h-0"
-        title="Progresso e tarefas de hoje"
-        description="O placar do sprint, as tarefas do dia e a rotina estão em obras e chegam em breve."
-        compact
+      <section
+        class="flex shrink-0 flex-col gap-2"
+        aria-labelledby="home-progress-title"
+        aria-disabled="true"
         data-testid="home-organization-locked"
-      />
-      <HomeFinances />
-    </div>
+      >
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div>
+            <h2 id="home-progress-title" class="text-muted-foreground text-xl font-semibold tracking-tight sm:text-2xl">Progresso</h2>
+            <p class="text-muted-foreground mt-1 text-sm">O que fazer hoje e como está a semana</p>
+          </div>
+          <span
+            class="bg-muted text-muted-foreground flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase"
+          >
+            <Lock class="size-3.5" aria-hidden="true" />
+            Em obras · em breve
+          </span>
+        </div>
+        <div class="pointer-events-none opacity-40 grayscale select-none" inert>
+          <SprintScoreboard :scoreboard="{ total: 0, done: 0, percentage: 0, bonus: false }" reward="Em breve" />
+        </div>
+      </section>
+
+      <div class="flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
+        <div class="pointer-events-none flex min-h-0 flex-col opacity-40 grayscale select-none" inert aria-disabled="true">
+          <BaseCard fit title="Tarefas de hoje" class="min-h-48">
+            <BaseSkeleton :lines="4" height="h-6" />
+          </BaseCard>
+        </div>
+        <HomeFinances />
+      </div>
+    </template>
 
     <template v-else>
       <!-- Domingo (America/Sao_Paulo): convida a planejar o próximo sprint. -->

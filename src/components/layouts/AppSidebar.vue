@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CalendarCheck, CalendarRange, House, ListChecks, Lock, X } from '@lucide/vue'
 import type { Component } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import BaseButton from '@/components/common/BaseButton.vue'
 import cardsIcon from '@/img/cards_pane_icon.svg'
@@ -25,7 +26,7 @@ interface MenuItem {
   icon?: string
   /** Classe de tamanho do ícone; o padrão acompanha `--sidebar-icon`. */
   iconSize?: string
-  /** Módulo ainda bloqueado: o item continua clicável (abre a tela "em obras"), mas leva o selo "Em breve". */
+  /** Módulo ainda bloqueado: o item fica cinza, não é clicável e leva o selo "Em breve". */
   locked?: boolean
 }
 
@@ -109,12 +110,16 @@ const groups: MenuGroup[] = [
         </h2>
         <ul class="space-y-1">
           <li v-for="item in group.items" :key="item.route">
-            <!-- O vue-router já define aria-current="page" no link da rota ativa. -->
-            <RouterLink
-              :to="{ name: item.route }"
-              class="text-[#D1D1D1] [&.router-link-active]:text-[#212121] [&:not(.router-link-active)]:hover:bg-success/25 [&:not(.router-link-active)]:focus-visible:bg-success/25 flex items-center gap-3 rounded-lg px-(--sidebar-item-pad-x) py-(--sidebar-item-pad-y) text-(length:--sidebar-item-size) font-medium group outline-none transition duration-200 motion-safe:hover:scale-105 motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:scale-105 motion-safe:focus-visible:-translate-y-0.5 motion-safe:active:scale-100 motion-safe:active:translate-y-0"
-              active-class="router-link-active bg-success"
-              @click="emit('close')"
+            <!-- O vue-router já define aria-current="page" no link da rota ativa. Item bloqueado não é link: fica cinza e sem clique. -->
+            <component
+              :is="item.locked ? 'span' : RouterLink"
+              v-bind="item.locked ? { 'aria-disabled': 'true' } : { to: { name: item.route }, activeClass: 'router-link-active bg-success', onClick: () => emit('close') }"
+              class="flex items-center gap-3 rounded-lg px-(--sidebar-item-pad-x) py-(--sidebar-item-pad-y) text-(length:--sidebar-item-size) font-medium group outline-none transition duration-200"
+              :class="
+                item.locked
+                  ? 'text-muted-foreground cursor-not-allowed opacity-50 grayscale select-none'
+                  : 'text-[#D1D1D1] [&.router-link-active]:text-[#212121] [&:not(.router-link-active)]:hover:bg-success/25 [&:not(.router-link-active)]:focus-visible:bg-success/25 motion-safe:hover:scale-105 motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:scale-105 motion-safe:focus-visible:-translate-y-0.5 motion-safe:active:scale-100 motion-safe:active:translate-y-0'
+              "
             >
               <span
                 v-if="item.icon"
@@ -127,13 +132,13 @@ const groups: MenuGroup[] = [
               {{ item.label }}
               <span
                 v-if="item.locked"
-                class="bg-warning-soft text-warning ml-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-semibold uppercase"
+                class="bg-muted text-muted-foreground ml-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-semibold uppercase"
                 data-testid="menu-locked-badge"
               >
                 <Lock class="size-3" aria-hidden="true" />
                 Em breve
               </span>
-            </RouterLink>
+            </component>
           </li>
         </ul>
       </section>
