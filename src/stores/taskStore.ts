@@ -10,8 +10,13 @@ export const useTaskStore = defineStore('task', () => {
   const loading = ref(false)
   const saving = ref(false)
   const error = ref<string | null>(null)
-  /** Quando `true`, a lista traz também as arquivadas. */
-  const showArchived = ref(false)
+  /** Tarefas arquivadas (pop-up), da arquivada há menos tempo para a mais antiga. */
+  const archivedTasks = ref<Task[]>([])
+  const archivedLoading = ref(false)
+  /** Erro próprio do pop-up: aparece nele com "Tentar novamente", sem virar toast. */
+  const archivedError = ref<string | null>(null)
+  /** `false` até a primeira resposta: separa "ainda não carregou" de "não há arquivadas". */
+  const archivedLoaded = ref(false)
 
   const isEmpty = computed(() => !loading.value && tasks.value.length === 0)
 
@@ -24,7 +29,7 @@ export const useTaskStore = defineStore('task', () => {
     loading.value = true
     error.value = null
     try {
-      tasks.value = await taskService.list({ includeArchived: showArchived.value })
+      tasks.value = await taskService.list()
     } catch (e) {
       error.value = getErrorMessage(e, 'Não foi possível carregar as tarefas.')
       tasks.value = []
@@ -33,9 +38,22 @@ export const useTaskStore = defineStore('task', () => {
     }
   }
 
-  async function setShowArchived(value: boolean): Promise<void> {
-    showArchived.value = value
-    await load()
+  /** Carrega as arquivadas: a API devolve todas com `includeArchived`, então filtra e ordena aqui. */
+  async function loadArchived(): Promise<void> {
+    archivedLoading.value = true
+    archivedError.value = null
+    try {
+      const all = await taskService.list({ includeArchived: true })
+      archivedTasks.value = all
+        .filter((task) => task.archived)
+        .sort((a, b) => (b.archivedAt ?? '').localeCompare(a.archivedAt ?? ''))
+      archivedLoaded.value = true
+    } catch (e) {
+      archivedError.value = getErrorMessage(e, 'Não foi possível carregar as tarefas arquivadas.')
+      archivedTasks.value = []
+    } finally {
+      archivedLoading.value = false
+    }
   }
 
   /** Executa a mutação, recarrega a lista e devolve se deu certo. */
@@ -71,11 +89,14 @@ export const useTaskStore = defineStore('task', () => {
     loading,
     saving,
     error,
-    showArchived,
+    archivedTasks,
+    archivedLoading,
+    archivedError,
+    archivedLoaded,
     isEmpty,
     byArea,
     load,
-    setShowArchived,
+    loadArchived,
     create,
     update,
     move,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Layers, Pencil, Plus, Trash2 } from '@lucide/vue'
+import { Archive, Layers, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { onMounted, reactive, ref, watch } from 'vue'
 
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -7,11 +7,11 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
-import BaseSwitch from '@/components/common/BaseSwitch.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import AreaDeleteDialog from '@/components/features/AreaDeleteDialog.vue'
 import AreaForm from '@/components/features/AreaForm.vue'
+import ArchivedTasksModal from '@/components/features/ArchivedTasksModal.vue'
 import CompleteConfirmDialog from '@/components/features/CompleteConfirmDialog.vue'
 import SuperTaskBlock from '@/components/features/SuperTaskBlock.vue'
 import SuperTaskConvertDialog from '@/components/features/SuperTaskConvertDialog.vue'
@@ -37,6 +37,7 @@ const superTaskStore = useSuperTaskStore()
 /** Área mostrada no celular (abas); em telas largas todas as colunas aparecem. */
 const activeAreaId = ref<string | null>(null)
 
+const archivedOpen = ref(false)
 const modalOpen = ref(false)
 const editing = ref<Area | null>(null)
 const deleteOpen = ref(false)
@@ -101,6 +102,20 @@ function candidatesOf(superTask: SuperTask): Task[] {
 /** Mudar uma tarefa pode mudar o progresso (ou concluir) a Super task dela: recarrega as Super tasks. */
 async function refreshSuperTasks(): Promise<void> {
   await superTaskStore.load()
+}
+
+/** O pop-up sempre busca de novo: o que foi arquivado na lista principal aparece na hora. */
+async function openArchived(): Promise<void> {
+  archivedOpen.value = true
+  await taskStore.loadArchived()
+}
+
+/** Desarquivar já recarrega a lista principal (a tarefa volta para a área); aqui atualiza o pop-up. */
+async function unarchiveFromModal(task: Task): Promise<void> {
+  if (await taskStore.unarchive(task.id)) {
+    await Promise.all([taskStore.loadArchived(), refreshSuperTasks()])
+    notify.success('Tarefa desarquivada', task.title)
+  }
 }
 
 function openNew(): void {
@@ -351,6 +366,16 @@ async function confirmDeleteSuperTask(children: SuperTaskChildrenDestination): P
 <template>
   <PageLayout title="Tarefas" description="Seu backlog, organizado por área">
     <template #actions>
+      <BaseButton
+        variant="outline"
+        class="!h-11"
+        aria-haspopup="dialog"
+        data-testid="open-archived"
+        @click="openArchived"
+      >
+        <Archive class="size-4" aria-hidden="true" />
+        Arquivadas
+      </BaseButton>
       <BaseButton variant="success" class="!h-11" @click="openNew">
         <Plus class="size-4" aria-hidden="true" />
         Nova área
@@ -366,14 +391,6 @@ async function confirmDeleteSuperTask(children: SuperTaskChildrenDestination): P
       </div>
 
       <template v-else>
-        <BaseSwitch
-          class="shrink-0"
-          :model-value="taskStore.showArchived"
-          label="Mostrar arquivadas"
-          description="Inclui as tarefas arquivadas na lista"
-          @update:model-value="taskStore.setShowArchived"
-        />
-
         <!-- Celular: abas, uma área por vez -->
         <div
           v-if="areaStore.customAreas.length"
@@ -548,6 +565,19 @@ async function confirmDeleteSuperTask(children: SuperTaskChildrenDestination): P
         </BaseCard>
       </template>
     </section>
+
+    <ArchivedTasksModal
+      v-model:open="archivedOpen"
+      :tasks="taskStore.archivedTasks"
+      :areas="areaStore.customAreas"
+      :super-task-names="superTaskStore.namesById"
+      :loading="taskStore.archivedLoading"
+      :loaded="taskStore.archivedLoaded"
+      :error="taskStore.archivedError"
+      :busy="taskStore.saving"
+      @unarchive="unarchiveFromModal"
+      @retry="taskStore.loadArchived"
+    />
 
     <BaseModal v-model:open="modalOpen" :title="editing ? 'Editar área' : 'Nova área'" width="sm">
       <AreaForm :area="editing" :saving="areaStore.saving" @save="save" @cancel="modalOpen = false" />
