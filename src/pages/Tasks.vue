@@ -482,7 +482,8 @@ async function confirmDeleteSuperTask(children: SuperTaskChildrenDestination): P
             <div v-if="taskStore.loading && !taskStore.tasks.length" class="border-border border-t p-4">
               <BaseSkeleton :lines="2" height="h-5" />
             </div>
-            <div v-else class="border-border min-h-0 flex-1 overflow-y-auto border-t">
+            <!-- relative: os sr-only (position:absolute) das tarefas ficam presos ao clip da coluna e não alongam a página. -->
+            <div v-else class="border-border relative min-h-0 flex-1 overflow-y-auto border-t">
               <ul v-if="superTaskStore.byArea(area.id).length" :aria-label="`Super tasks de ${area.name}`">
                 <SuperTaskBlock
                   v-for="superTask in superTaskStore.byArea(area.id)"

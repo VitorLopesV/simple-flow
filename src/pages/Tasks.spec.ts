@@ -68,6 +68,8 @@ describe('Tasks (áreas em colunas)', () => {
     const wrapper = await mountPage([area('a1', 'Trabalho')], [task('t1', 'a1', 'Relatório')])
     const column = wrapper.get('[data-testid="area-a1"]')
     const scroller = column.get('.overflow-y-auto')
+    // Posicionado: contém os textos sr-only (absolute) dentro do clip da coluna.
+    expect(scroller.classes()).toContain('relative')
     expect(scroller.find('h2').exists()).toBe(false)
     expect(scroller.find('form').exists()).toBe(false)
     expect(scroller.find('[data-testid="task-t1"]').exists()).toBe(true)
