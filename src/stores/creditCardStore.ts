@@ -6,6 +6,7 @@ import { EditedMonthsError, getErrorMessage } from '@/services/http'
 import { matchesSearch } from '@/services/mock'
 import type {
   CardTransaction,
+  CardTransactionBatchEdit,
   CardTransactionPayload,
   CreditCard,
   CreditCardPayload,
@@ -35,6 +36,9 @@ export const useCreditCardStore = defineStore('creditCard', () => {
   const categoryId = ref<string | null>(null)
   const type = ref<ExpenseType | null>(null)
   const search = ref('')
+
+  /** Ids marcados para a ação em lote (checkbox de cada transação da fatura). */
+  const selectedIds = ref<string[]>([])
 
   const selected = computed<CreditCardWithInvoice | null>(() => {
     if (!cards.value.length) return null
@@ -78,7 +82,37 @@ export const useCreditCardStore = defineStore('creditCard', () => {
     )
   })
 
+  /**
+   * Seleção efetiva: só o que está marcado E visível. Mudar um filtro nunca deixa uma
+   * transação escondida entrar numa ação em lote.
+   */
+  const selectedTransactions = computed<CardTransaction[]>(() =>
+    filteredTransactions.value.filter((transaction) => selectedIds.value.includes(transaction.id)),
+  )
+
+  const allSelected = computed(
+    () =>
+      filteredTransactions.value.length > 0 &&
+      selectedTransactions.value.length === filteredTransactions.value.length,
+  )
+
+  function toggleSelection(id: string): void {
+    selectedIds.value = selectedIds.value.includes(id)
+      ? selectedIds.value.filter((item) => item !== id)
+      : [...selectedIds.value, id]
+  }
+
+  /** Marca todas as transações em exibição (respeitando os filtros) ou, se já estão todas, desmarca. */
+  function toggleSelectAll(): void {
+    selectedIds.value = allSelected.value ? [] : filteredTransactions.value.map((item) => item.id)
+  }
+
+  function clearSelection(): void {
+    selectedIds.value = []
+  }
+
   async function load(): Promise<void> {
+    clearSelection()
     loading.value = true
     error.value = null
     try {
@@ -95,6 +129,7 @@ export const useCreditCardStore = defineStore('creditCard', () => {
   }
 
   function select(id: string): void {
+    if (id !== selectedCardId.value) clearSelection()
     selectedCardId.value = id
   }
 
@@ -243,6 +278,54 @@ export const useCreditCardStore = defineStore('creditCard', () => {
     }
   }
 
+  /** Edita categoria e/ou tipo das transações marcadas; tudo ou nada. */
+  async function updateTransactionsBatch(
+    cardId: string,
+    edit: CardTransactionBatchEdit,
+    options: SeriesChangeOptions = {},
+  ): Promise<boolean> {
+    saving.value = true
+    editedMonths.value = null
+    try {
+      await creditCardService.updateTransactionsBatch(cardId, edit, options)
+      await load()
+      return true
+    } catch (e) {
+      if (e instanceof EditedMonthsError) {
+        editedMonths.value = e.months
+        return false
+      }
+      error.value = getErrorMessage(e, 'Não foi possível atualizar os débitos.')
+      return false
+    } finally {
+      saving.value = false
+    }
+  }
+
+  /** Remove as transações marcadas; tudo ou nada. */
+  async function removeTransactionsBatch(
+    cardId: string,
+    ids: string[],
+    options: SeriesChangeOptions = {},
+  ): Promise<boolean> {
+    saving.value = true
+    editedMonths.value = null
+    try {
+      await creditCardService.removeTransactionsBatch(cardId, ids, options)
+      await load()
+      return true
+    } catch (e) {
+      if (e instanceof EditedMonthsError) {
+        editedMonths.value = e.months
+        return false
+      }
+      error.value = getErrorMessage(e, 'Não foi possível excluir os débitos.')
+      return false
+    } finally {
+      saving.value = false
+    }
+  }
+
   async function payInvoice(invoiceId: string): Promise<boolean> {
     saving.value = true
     try {
@@ -283,6 +366,9 @@ export const useCreditCardStore = defineStore('creditCard', () => {
     type,
     search,
     selected,
+    selectedIds,
+    selectedTransactions,
+    allSelected,
     totalInvoices,
     totalLimit,
     openInvoices,
@@ -298,6 +384,11 @@ export const useCreditCardStore = defineStore('creditCard', () => {
     createTransaction,
     updateTransaction,
     removeTransaction,
+    updateTransactionsBatch,
+    removeTransactionsBatch,
+    toggleSelection,
+    toggleSelectAll,
+    clearSelection,
     payInvoice,
     byId,
     filterByCategory,

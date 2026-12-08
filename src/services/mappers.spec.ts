@@ -4,6 +4,8 @@ import {
   mapPage,
   toArea,
   toAreaPayloadDto,
+  toCardTransactionBatchEditDto,
+  toCardTransactionBatchRemoveDto,
   toCardTransactionPayloadDto,
   toCreditCardPayloadDto,
   toCreditCardWithInvoice,
@@ -998,5 +1000,27 @@ describe('alertas do sino', () => {
 
   it('lista vazia vira lista vazia', () => {
     expect(toNotifications({ hoje: '2026-11-18', alertas: [] })).toEqual([])
+  })
+})
+
+describe('mappers de lote do cartão', () => {
+  it('toCardTransactionBatchEditDto traduz categoria e tipo para o formato da API', () => {
+    expect(toCardTransactionBatchEditDto({ ids: ['a', 'b'], categoryId: 'cat_1', type: 'LAZER' })).toEqual({
+      ids: ['a', 'b'],
+      categoriaId: 'cat_1',
+      tipo: 'LAZER',
+    })
+  })
+
+  it('toCardTransactionBatchEditDto omite o campo não informado', () => {
+    expect(toCardTransactionBatchEditDto({ ids: ['a'], type: 'OUTROS' })).toEqual({ ids: ['a'], tipo: 'OUTROS' })
+    expect(toCardTransactionBatchEditDto({ ids: ['a'], categoryId: 'cat_1' })).toEqual({
+      ids: ['a'],
+      categoriaId: 'cat_1',
+    })
+  })
+
+  it('toCardTransactionBatchRemoveDto envia só os ids', () => {
+    expect(toCardTransactionBatchRemoveDto(['a', 'b'])).toEqual({ ids: ['a', 'b'] })
   })
 })

@@ -1,5 +1,6 @@
 import type {
   CardTransaction,
+  CardTransactionBatchEdit,
   CardTransactionPayload,
   CreditCard,
   CreditCardPayload,
@@ -13,6 +14,8 @@ import { toReferenceMonth } from '@/utils/dateFormatter'
 import { asEditedMonthsError, EditedMonthsError, http, USE_MOCK } from './http'
 import {
   toCardTransaction,
+  toCardTransactionBatchEditDto,
+  toCardTransactionBatchRemoveDto,
   toCardTransactionPayloadDto,
   toCreditCard,
   toCreditCardPayloadDto,
@@ -263,6 +266,137 @@ export const creditCardService = {
       await http.delete(`/cartoes/${cardId}/transacoes/${id}`, {
         params: { confirmar: options.confirm || undefined },
       })
+    } catch (error) {
+      throw asEditedMonthsError(error)
+    }
+  },
+
+  /**
+   * Aplica a mesma categoria e/ou o mesmo tipo a várias transações do cartão, tudo ou
+   * nada: qualquer transação inválida derruba o lote antes de alterar algo. Trocar para
+   * uma categoria não fixa desliga a recorrência (remove os meses seguintes — os
+   * alterados só com `options.confirm`). Devolve as transações no estado final, na
+   * ordem dos ids; as que saíram junto com a série não voltam.
+   */
+  async updateTransactionsBatch(
+    cardId: string,
+    edit: CardTransactionBatchEdit,
+    options: SeriesChangeOptions = {},
+  ): Promise<CardTransaction[]> {
+    if (USE_MOCK) {
+      const db = await mockDb()
+      const targets = edit.ids.map((id) =>
+        db.cardTransactions.find((item) => item.id === id && item.cardId === cardId),
+      )
+      if (targets.some((item) => !item)) throw new Error('Transação não encontrada.')
+      const transactions = targets as CardTransaction[]
+
+      if (edit.categoryId) {
+        const category = db.categories.find((item) => item.id === edit.categoryId)
+        if (category?.movement !== 'SAIDA') throw new Error('Categoria inválida.')
+      }
+
+      // Recorrente indo para categoria não fixa: desliga a recorrência (e remove os seguintes).
+      const deactivating = edit.categoryId && !db.isFixedCategoryId(edit.categoryId)
+        ? transactions.filter((item) => item.recurring)
+        : []
+      const later = new Map<string, CardTransaction>()
+      const edited = new Set<string>()
+      for (const item of deactivating) {
+        db.editedLaterMonths(db.cardTransactions, item).forEach((month) => edited.add(month))
+        db.laterInSeries(db.cardTransactions, item).forEach((next) => later.set(next.id, next))
+      }
+      if (edited.size && !options.confirm) throw new EditedMonthsError([...edited].sort())
+
+      const deactivatingIds = new Set(deactivating.map((item) => item.id))
+      const touched = new Set<string>()
+      const result: CardTransaction[] = []
+
+      for (const previous of transactions) {
+        if (later.has(previous.id)) continue
+        const changed =
+          deactivatingIds.has(previous.id) ||
+          (edit.categoryId !== undefined && edit.categoryId !== previous.categoryId) ||
+          (edit.type !== undefined && edit.type !== previous.type)
+        if (!changed) {
+          result.push(previous)
+          continue
+        }
+
+        const updated: CardTransaction = {
+          ...previous,
+          categoryId: edit.categoryId ?? previous.categoryId,
+          type: edit.type ?? previous.type,
+          recurring: deactivatingIds.has(previous.id) ? false : previous.recurring,
+          manuallyEdited: true,
+          updatedAt: db.now(),
+        }
+        db.cardTransactions[db.cardTransactions.findIndex((item) => item.id === previous.id)] = updated
+        db.logActivity('CARTAO', 'ALTERADO', updated)
+        result.push(updated)
+      }
+
+      if (later.size) {
+        later.forEach((item) => touched.add(item.invoiceId))
+        db.removeRecords(db.cardTransactions, [...later.values()], 'CARTAO')
+        touched.forEach((invoiceId) => db.recalculateInvoiceTotal(invoiceId))
+      }
+
+      return delay(db.clone(result))
+    }
+
+    try {
+      const { data } = await http.patch<CardTransactionDto[]>(
+        `/cartoes/${cardId}/transacoes/lote`,
+        toCardTransactionBatchEditDto(edit),
+        { params: { confirmar: options.confirm || undefined } },
+      )
+      return data.map(toCardTransaction)
+    } catch (error) {
+      throw asEditedMonthsError(error)
+    }
+  },
+
+  /**
+   * Remove várias transações de uma vez, tudo ou nada. Cada uma de série leva junto os
+   * meses seguintes; meses seguintes alterados exigem `options.confirm`.
+   */
+  async removeTransactionsBatch(
+    cardId: string,
+    ids: string[],
+    options: SeriesChangeOptions = {},
+  ): Promise<void> {
+    if (USE_MOCK) {
+      const db = await mockDb()
+      const targets = ids.map((id) =>
+        db.cardTransactions.find((item) => item.id === id && item.cardId === cardId),
+      )
+      if (targets.some((item) => !item)) throw new Error('Transação não encontrada.')
+      const transactions = targets as CardTransaction[]
+
+      const later = new Map<string, CardTransaction>()
+      const edited = new Set<string>()
+      for (const item of transactions) {
+        db.editedLaterMonths(db.cardTransactions, item).forEach((month) => edited.add(month))
+        db.laterInSeries(db.cardTransactions, item).forEach((next) => later.set(next.id, next))
+      }
+      if (edited.size && !options.confirm) throw new EditedMonthsError([...edited].sort())
+
+      const removed = [...new Map([...transactions, ...later.values()].map((item) => [item.id, item])).values()]
+      db.removeRecords(db.cardTransactions, removed, 'CARTAO')
+      new Set(removed.map((item) => item.invoiceId)).forEach((invoiceId) =>
+        db.recalculateInvoiceTotal(invoiceId),
+      )
+
+      return delay(undefined)
+    }
+
+    try {
+      await http.post(
+        `/cartoes/${cardId}/transacoes/lote/remover`,
+        toCardTransactionBatchRemoveDto(ids),
+        { params: { confirmar: options.confirm || undefined } },
+      )
     } catch (error) {
       throw asEditedMonthsError(error)
     }
