@@ -52,6 +52,32 @@ function onInput(raw: string | number | null): void {
   applyCents(digits ? Number(digits) : 0)
 }
 
+/** Move o cursor para o fim: a máscara só aceita dígitos pelo final. */
+function moveCaretToEnd(): void {
+  const input = field.value?.$el.querySelector('input')
+  if (input) input.setSelectionRange(input.value.length, input.value.length)
+}
+
+/**
+ * Dígito e Backspace/Delete partem sempre do valor atual, não da posição do cursor:
+ * clicar no meio do campo não pode inserir o dígito ali.
+ */
+function onKeydown(event: KeyboardEvent): void {
+  if (event.ctrlKey || event.metaKey || event.altKey) return
+  const isDigit = /^\d$/.test(event.key)
+  const isErase = event.key === 'Backspace' || event.key === 'Delete'
+  if (!isDigit && !isErase) return
+
+  event.preventDefault()
+  const input = event.target as HTMLInputElement
+  // Com o texto todo selecionado, o dígito substitui o valor (como num campo comum).
+  const replaceAll = input.value.length > 0 && input.selectionStart === 0 && input.selectionEnd === input.value.length
+  const current = replaceAll ? 0 : Math.round(model.value * 100)
+  if (isErase) return applyCents(replaceAll ? 0 : Math.floor(current / 10))
+  const next = current * 10 + Number(event.key)
+  if (String(next).length <= MAX_DIGITS) applyCents(next)
+}
+
 /** Colar aceita `1.234,56`, `R$ 1.234,56` e `1234.56`: interpreta o valor, não os dígitos soltos. */
 function onPaste(event: ClipboardEvent): void {
   event.preventDefault()
@@ -77,6 +103,9 @@ function onBlur(): void {
     inputmode="numeric"
     align-right
     @update:model-value="onInput"
+    @keydown="onKeydown"
+    @click="moveCaretToEnd"
+    @focus="moveCaretToEnd"
     @paste="onPaste"
     @blur="onBlur"
   >

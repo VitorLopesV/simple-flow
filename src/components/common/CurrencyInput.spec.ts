@@ -158,6 +158,93 @@ describe('máscara ao digitar (estilo caixa eletrônico)', () => {
   })
 })
 
+describe('cursor fora do fim do campo', () => {
+  /** Posiciona o cursor e pressiona a tecla; devolve se o navegador foi impedido de inserir sozinho. */
+  async function press(wrapper: VueWrapper, key: string, caret: number) {
+    const input = field(wrapper).element as HTMLInputElement
+    input.setSelectionRange(caret, caret)
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    input.dispatchEvent(event)
+    await wrapper.vm.$nextTick()
+    return event
+  }
+
+  it('dígito com o cursor no início entra pelos centavos (7.500,00 + 9 = 75.000,09)', async () => {
+    const wrapper = mountComponent({ modelValue: 7500 })
+
+    const event = await press(wrapper, '9', 0)
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(fieldValue(wrapper)).toBe('75.000,09')
+    expect(lastEmitted(wrapper)).toBe(75000.09)
+  })
+
+  it('dígito com o cursor no meio também entra pelos centavos', async () => {
+    const wrapper = mountComponent({ modelValue: 7500 })
+
+    await press(wrapper, '9', 2)
+
+    expect(fieldValue(wrapper)).toBe('75.000,09')
+  })
+
+  it('Backspace com o cursor no início remove o último dígito', async () => {
+    const wrapper = mountComponent({ modelValue: 1234.56 })
+
+    await press(wrapper, 'Backspace', 0)
+
+    expect(fieldValue(wrapper)).toBe('123,45')
+    expect(lastEmitted(wrapper)).toBe(123.45)
+  })
+
+  it('Delete com o cursor no meio também remove o último dígito', async () => {
+    const wrapper = mountComponent({ modelValue: 1234.56 })
+
+    await press(wrapper, 'Delete', 3)
+
+    expect(fieldValue(wrapper)).toBe('123,45')
+  })
+
+  it('o cursor volta para o fim depois de digitar', async () => {
+    const wrapper = mountComponent({ modelValue: 7500 })
+    const input = field(wrapper).element as HTMLInputElement
+
+    await press(wrapper, '9', 0)
+
+    expect(input.selectionStart).toBe(input.value.length)
+  })
+
+  it('clicar e focar levam o cursor para o fim', async () => {
+    const wrapper = mountComponent({ modelValue: 7500 })
+    const input = field(wrapper).element as HTMLInputElement
+
+    for (const type of ['click', 'focus'] as const) {
+      input.setSelectionRange(0, 0)
+      await field(wrapper).trigger(type)
+      expect(input.selectionStart).toBe(input.value.length)
+    }
+  })
+
+  it('com o texto todo selecionado, o dígito substitui o valor', async () => {
+    const wrapper = mountComponent({ modelValue: 7500 })
+    const input = field(wrapper).element as HTMLInputElement
+    input.setSelectionRange(0, input.value.length)
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: '5', bubbles: true, cancelable: true }))
+    await wrapper.vm.$nextTick()
+
+    expect(fieldValue(wrapper)).toBe('0,05')
+  })
+
+  it('atalhos com Ctrl não são interceptados', async () => {
+    const wrapper = mountComponent({ modelValue: 7500 })
+    const event = new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true })
+
+    field(wrapper).element.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(false)
+  })
+})
+
 describe('colar valor', () => {
   async function paste(wrapper: VueWrapper, text: string) {
     const event = new Event('paste', { bubbles: true, cancelable: true }) as Event & {
