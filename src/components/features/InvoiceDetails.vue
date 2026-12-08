@@ -208,7 +208,7 @@ const categorySummary = computed(() => {
           </div>
         </div>
 
-        <div class="thin-scroll max-h-[28rem] overflow-auto">
+        <div class="max-h-[28rem] overflow-auto">
           <table class="w-full text-sm">
             <caption class="sr-only">
               Transações da fatura selecionada

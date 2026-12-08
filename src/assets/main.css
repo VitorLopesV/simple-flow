@@ -162,47 +162,41 @@
   }
 }
 
-@layer components {
-  /* Área rolável com barra discreta, usada em tabelas e listas longas. */
-  .thin-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
-  }
-}
-
 /*
- * Barra de rolagem lateral com efeito "flutuante": sem trilho/barreira visível,
- * polegar fino, arredondado e em cinza claro, com um respiro transparente
- * (via border + background-clip) para não colar na borda.
+ * Barra de rolagem única do app (vertical e horizontal), aplicada globalmente: fina, arredondada, sem trilho
+ * nem setas, na cor das bordas e clareando no hover/arraste. O polegar tem um respiro transparente (border +
+ * background-clip) para não colar na borda. Chrome/Edge/Safari usam os pseudo-elementos; NÃO defina
+ * `scrollbar-width`/`scrollbar-color` fora do fallback abaixo, pois no Chrome 121+ eles têm prioridade
+ * sobre o `::-webkit-scrollbar` e trazem de volta a barra padrão com setas.
  */
-html {
-  scrollbar-width: thin;
-  scrollbar-color: var(--muted-foreground) transparent;
-}
-
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
-::-webkit-scrollbar-track {
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
   background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: var(--muted-foreground);
+  background-color: var(--border);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
-::-webkit-scrollbar-thumb:hover {
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
   background-color: var(--muted-foreground);
-  opacity: 0.8;
 }
 
-::-webkit-scrollbar-corner {
-  background: transparent;
+/* Firefox (sem ::-webkit-scrollbar): só dá para afinar e colorir. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
 }
 
 @layer utilities {
