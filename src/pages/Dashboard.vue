@@ -20,9 +20,10 @@ import { useDashboardStore } from '@/stores/dashboardStore'
 import { usePeriodStore } from '@/stores/periodStore'
 import { ACTIVITY_ACTION_LABEL, type RecentTransactionKind } from '@/types/dashboard'
 import { EXPENSE_TYPE_COLOR, EXPENSE_TYPE_LABEL } from '@/types/expense'
-import { formatCurrency, formatPercent } from '@/utils/currencyFormatter'
+import { formatCurrency } from '@/utils/currencyFormatter'
 import { formatDate, formatPeriod } from '@/utils/dateFormatter'
 import { iconMaskStyle } from '@/utils/iconMask'
+import { invoicesDetail } from '@/utils/invoicesDetail'
 
 const periodStore = usePeriodStore()
 const dashboardStore = useDashboardStore()
@@ -57,17 +58,10 @@ const historySeries = computed(() => [
   { name: 'Saídas', data: summary.value?.expenseSeries.map((p) => p.value) ?? [], color: '#f43f5e' },
 ])
 
-/**
- * `totalInvoices` é um recorte de `totalExpenses` (a fatura já está somada ali), não
- * uma parcela a mais — o detalhe do card diz o peso dela pra não parecer que soma.
- */
-const invoicesDetail = computed(() => {
-  const total = summary.value?.totalExpenses ?? 0
-  const invoices = summary.value?.totalInvoices ?? 0
-
-  if (!invoices) return 'nenhuma fatura vence neste mês'
-  return total > 0 ? `${formatPercent(invoices / total)} das saídas do mês` : 'incluído nas saídas do mês'
-})
+/** O detalhe da fatura (recorte das saídas) vem de `utils/invoicesDetail`, igual ao Início. */
+const invoicesDetailText = computed(() =>
+  invoicesDetail(summary.value?.totalExpenses ?? 0, summary.value?.totalInvoices ?? 0),
+)
 
 /**
  * Quanto do que entrou no mês já foi consumido pelas saídas (mesmo cálculo do store,
@@ -194,7 +188,7 @@ watch(
             :icon="CreditCard"
             tone="warning"
             :change="null"
-            :detail="invoicesDetail"
+            :detail="invoicesDetailText"
             :loading="initialLoading"
           />
           <SummaryCard

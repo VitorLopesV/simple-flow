@@ -6,12 +6,15 @@ import Home from '@/pages/Home.vue'
 import { homeService } from '@/services/homeService'
 import { notificationService } from '@/services/notificationService'
 import { dashboardService } from '@/services/dashboardService'
+import { expenseService } from '@/services/expenseService'
 import { taskService } from '@/services/taskService'
+import type { DashboardSummary } from '@/types/dashboard'
 import type { HomeOccurrence, HomeSummary, HomeTask } from '@/types/home'
 
 vi.mock('@/services/homeService', () => ({ homeService: { summary: vi.fn() } }))
 vi.mock('@/services/notificationService', () => ({ notificationService: { list: vi.fn() } }))
 vi.mock('@/services/dashboardService', () => ({ dashboardService: { summary: vi.fn() } }))
+vi.mock('@/services/expenseService', () => ({ expenseService: { summary: vi.fn() } }))
 vi.mock('@/services/taskService', () => ({ taskService: { complete: vi.fn() } }))
 
 const summaryMock = vi.mocked(homeService.summary)
@@ -106,6 +109,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   alertsMock.mockResolvedValue([])
   vi.mocked(dashboardService.summary).mockReturnValue(new Promise(() => {}))
+  vi.mocked(expenseService.summary).mockResolvedValue({ byType: [] } as never)
 })
 
 afterEach(() => {
@@ -275,5 +279,70 @@ describe('Home: aviso de domingo', () => {
     const screen = await mountHome()
 
     expect(byTestId(screen, 'planning-reminder').exists()).toBe(false)
+  })
+})
+
+describe('valores do mês acima do gráfico', () => {
+  function dashboardSummary(overrides: Partial<DashboardSummary> = {}): DashboardSummary {
+    return {
+      totalIncome: 5000,
+      totalExpenses: 3200,
+      balance: 1800,
+      totalInvoices: 800,
+      incomeChange: 0.1,
+      expenseChange: -0.05,
+      incomeSeries: [],
+      expenseSeries: [],
+      expensesByCategory: [],
+      incomeByCategory: [],
+      recentTransactions: [],
+      ...overrides,
+    }
+  }
+
+  it('mostra os três cards (Entradas, Saídas, Faturas de cartão) antes do gráfico, na mesma coluna', async () => {
+    vi.mocked(dashboardService.summary).mockResolvedValue(dashboardSummary())
+    const screen = await mountHome()
+    await flushPromises()
+
+    const cards = byTestId(screen, 'home-finance-cards')
+    expect(cards.text()).toContain('Entradas')
+    expect(cards.text()).toContain('Saídas')
+    expect(cards.text()).toContain('Faturas de cartão')
+    expect(cards.text()).toContain('5.000,00')
+    expect(cards.text()).toContain('3.200,00')
+    expect(cards.text()).toContain('800,00')
+
+    const column = cards.element.parentElement!
+    expect(column.contains(byTestId(screen, 'income-expense-chart').element)).toBe(true)
+    expect(cards.element.compareDocumentPosition(byTestId(screen, 'income-expense-chart').element)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+  })
+
+  it('mostra a variação em relação ao mês anterior e o peso da fatura nas saídas', async () => {
+    vi.mocked(dashboardService.summary).mockResolvedValue(dashboardSummary())
+    const screen = await mountHome()
+    await flushPromises()
+
+    const text = byTestId(screen, 'home-finance-cards').text()
+    expect(text).toContain('25')
+    expect(text).toContain('das saídas do mês')
+    expect(text).toContain('10')
+  })
+
+  it('sem fatura no mês, o card de cartão avisa que nenhuma vence', async () => {
+    vi.mocked(dashboardService.summary).mockResolvedValue(dashboardSummary({ totalInvoices: 0 }))
+    const screen = await mountHome()
+    await flushPromises()
+
+    expect(byTestId(screen, 'home-finance-cards').text()).toContain('nenhuma fatura vence neste mês')
+  })
+
+  it('mostra o esqueleto nos cards enquanto o resumo carrega', async () => {
+    const screen = await mountHome()
+
+    expect(byTestId(screen, 'home-finance-cards').text()).not.toContain('R$')
+    expect(byTestId(screen, 'home-finance-cards').findAll('[class*="animate-pulse"], [aria-busy="true"]').length).toBeGreaterThan(0)
   })
 })
