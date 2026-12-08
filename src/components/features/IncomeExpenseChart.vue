@@ -44,10 +44,17 @@ watch(() => periodStore.period, () => void dashboardStore.load(), { deep: true }
 </script>
 
 <template>
-  <BaseCard fit title="Entradas x Saídas" description="Evolução dos últimos 6 meses" data-testid="income-expense-chart">
-    <BaseSkeleton v-if="initialLoading" height="h-full min-h-40" />
-    <div v-else class="min-h-40 flex-1">
-      <StatisticsChart fill type="bar" :labels="labels" :series="series" :height="240" class="h-full!" />
+  <BaseCard fit no-padding data-testid="income-expense-chart">
+    <template #header>
+      <h2 class="truncate text-base font-semibold">Entradas x Saídas</h2>
+      <!-- Em telas baixas some, para o gráfico ganhar altura. -->
+      <p class="text-muted-foreground mt-0.5 text-sm short:hidden">Evolução dos últimos 6 meses</p>
+    </template>
+    <div class="flex min-h-0 flex-1 flex-col overflow-hidden p-5 short:p-3">
+      <BaseSkeleton v-if="initialLoading" height="h-full min-h-0" />
+      <div v-else class="min-h-0 flex-1">
+        <StatisticsChart fill type="bar" :labels="labels" :series="series" :height="240" class="h-full!" />
+      </div>
     </div>
   </BaseCard>
 </template>

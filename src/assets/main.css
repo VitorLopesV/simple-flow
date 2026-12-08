@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* Telas baixas (notebook com a barra do navegador): usado para enxugar textos secundários e caber sem rolagem. */
+@custom-variant short (@media (max-height: 760px));
+
 /*
  * Design tokens semânticos (padrão shadcn): os componentes usam apenas
  * `bg-card`, `text-muted`, `border-border`... e nunca cores cruas, o que

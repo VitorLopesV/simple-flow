@@ -32,7 +32,7 @@ const summary = computed(() => store.summary)
 
 <template>
   <div class="flex h-full min-h-0 w-full flex-col gap-4">
-    <WelcomeGreeting class="mb-2.5 shrink-0" />
+    <WelcomeGreeting class="mb-2.5 shrink-0 short:mb-0" />
 
     <!-- Organização bloqueada: progresso e tarefas aparecem cinza e inertes (sem clique nem foco); as finanças seguem livres. -->
     <template v-if="ORGANIZATION_LOCKED">
@@ -46,7 +46,7 @@ const summary = computed(() => store.summary)
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <div>
             <h2 id="home-progress-title" class="text-muted-foreground text-xl font-semibold tracking-tight sm:text-2xl">Progresso</h2>
-            <p class="text-muted-foreground mt-1 text-sm">O que fazer hoje e como está a semana</p>
+            <p class="text-muted-foreground mt-1 text-sm short:hidden">O que fazer hoje e como está a semana</p>
           </div>
           <span
             class="bg-warning-soft text-warning flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase"
@@ -60,10 +60,10 @@ const summary = computed(() => store.summary)
         </div>
       </section>
 
-      <div class="flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
-        <div class="relative flex min-h-0 flex-col" aria-disabled="true">
+      <div class="flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[minmax(0,1fr)]">
+        <div class="relative flex min-h-0 flex-col lg:h-full" aria-disabled="true">
           <div class="pointer-events-none flex min-h-0 flex-1 flex-col opacity-40 grayscale select-none" inert>
-            <HomeTodayTasks :tasks="PREVIEW_TASKS" />
+            <HomeTodayTasks :tasks="PREVIEW_TASKS" class="h-full" />
           </div>
           <!-- Fora do bloco cinza para manter o amarelo de aviso. -->
           <span
@@ -119,7 +119,7 @@ const summary = computed(() => store.summary)
         </section>
 
         <!-- Abaixo de lg os dois cards se empilham e dividem a altura; os corpos rolam por dentro. -->
-        <div class="flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
+        <div class="flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[minmax(0,1fr)]">
           <HomeTodayTasks :tasks="summary.todayTasks" />
           <HomeFinances />
         </div>

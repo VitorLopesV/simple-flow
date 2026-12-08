@@ -139,7 +139,7 @@ const groups: MenuGroup[] = [
               <span :class="item.locked && 'opacity-50'">{{ item.label }}</span>
               <span
                 v-if="item.locked"
-                class="bg-warning-soft text-warning ml-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-semibold uppercase"
+                class="bg-warning-soft text-warning ml-auto flex shrink-0 items-center gap-1 rounded-full whitespace-nowrap px-2 py-0.5 text-[0.65rem] font-semibold uppercase"
                 data-testid="menu-locked-badge"
               >
                 <Lock class="size-3" aria-hidden="true" />

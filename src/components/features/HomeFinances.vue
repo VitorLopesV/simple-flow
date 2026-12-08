@@ -8,8 +8,8 @@ import { useDashboardStore } from '@/stores/dashboardStore'
 import { invoicesDetail } from '@/utils/invoicesDetail'
 
 /**
- * Valores do mês logo acima do gráfico; o gráfico encolhe para dar espaço aos cards (até 14rem —
- * abaixo disso a coluna rola por dentro, não a página).
+ * Valores do mês logo acima do gráfico. A coluna não rola: os cards são compactos e o gráfico
+ * ocupa o que sobra da altura, encolhendo em telas baixas (notebook).
  */
 // Mesmo resumo do gráfico (o `IncomeExpenseChart` carrega o store e o recarrega a cada mês).
 const dashboardStore = useDashboardStore()
@@ -22,9 +22,9 @@ const invoicesDetailText = computed(() =>
 </script>
 
 <template>
-  <div class="@container flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto">
+  <div class="@container flex min-h-0 min-w-0 flex-col gap-4 overflow-hidden">
     <div
-      class="grid shrink-0 grid-cols-1 gap-4 @xl:grid-cols-3"
+      class="grid shrink-0 grid-cols-1 gap-4 @min-[420px]:grid-cols-3"
       data-testid="home-finance-cards"
       role="group"
       aria-label="Valores do mês"
@@ -36,6 +36,7 @@ const invoicesDetailText = computed(() =>
         tone="success"
         :change="finances?.incomeChange ?? null"
         :loading="financesLoading"
+        compact
       />
       <SummaryCard
         label="Saídas"
@@ -45,6 +46,7 @@ const invoicesDetailText = computed(() =>
         :change="finances?.expenseChange ?? null"
         inverted-change
         :loading="financesLoading"
+        compact
       />
       <SummaryCard
         label="Faturas de cartão"
@@ -54,8 +56,9 @@ const invoicesDetailText = computed(() =>
         :change="null"
         :detail="invoicesDetailText"
         :loading="financesLoading"
+        compact
       />
     </div>
-    <IncomeExpenseChart class="min-h-56! flex-1" />
+    <IncomeExpenseChart class="min-h-0 flex-1" />
   </div>
 </template>
