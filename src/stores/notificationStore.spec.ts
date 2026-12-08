@@ -13,7 +13,7 @@ const listMock = vi.mocked(notificationService.list)
 const SEEN_KEY = 'simpleflow.seenAlerts.anonymous'
 
 function alert(id: string): AppNotification {
-  return { id, kind: 'TAREFA_ATRASADA', title: `Alerta ${id}`, description: 'Descrição', date: '2026-11-17' }
+  return { id, kind: 'CONTA_VENCIDA', title: `Alerta ${id}`, description: 'Descrição', date: '2026-11-17' }
 }
 
 beforeEach(() => {
@@ -23,6 +23,20 @@ beforeEach(() => {
 })
 
 describe('notificationStore', () => {
+  it('Organização bloqueada: alertas de tarefa, rotina e sprint não aparecem; os de contas sim', async () => {
+    listMock.mockResolvedValue([
+      { ...alert('t1'), kind: 'TAREFA_ATRASADA' },
+      { ...alert('r1'), kind: 'ROTINA_INCOMPLETA' },
+      { ...alert('s1'), kind: 'RESULTADO_SPRINT' },
+      alert('c1'),
+    ])
+    const store = useNotificationStore()
+
+    await store.load()
+
+    expect(store.notifications.map((item) => item.id)).toEqual(['c1'])
+  })
+
   it('começa sem alertas', () => {
     const store = useNotificationStore()
 

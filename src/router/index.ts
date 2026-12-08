@@ -3,6 +3,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import AppLayout from '@/components/layouts/AppLayout.vue'
 import AuthLayout from '@/components/layouts/AuthLayout.vue'
 import { useAuthStore } from '@/stores/authStore'
+import { ORGANIZATION_LOCKED } from '@/utils/features'
 
 /**
  * Todas as páginas são carregadas sob demanda: o Vite gera um chunk por rota
@@ -11,6 +12,9 @@ import { useAuthStore } from '@/stores/authStore'
  * Os `path` continuam em português porque aparecem na barra de endereço do
  * usuário (e em links e favoritos já salvos); os `name` são código e ficam em inglês.
  */
+/** Com o módulo Organização bloqueado, as três rotas dele mostram a tela "em obras" (e a página real nem é carregada). */
+const lockedOrganization = () => import('@/pages/OrganizationLocked.vue')
+
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
@@ -54,19 +58,19 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'tarefas',
         name: 'tasks',
-        component: () => import('@/pages/Tasks.vue'),
+        component: ORGANIZATION_LOCKED ? lockedOrganization : () => import('@/pages/Tasks.vue'),
         meta: { title: 'Tarefas', description: 'Áreas e tarefas do módulo Organização' },
       },
       {
         path: 'rotina',
         name: 'routine',
-        component: () => import('@/pages/Routine.vue'),
+        component: ORGANIZATION_LOCKED ? lockedOrganization : () => import('@/pages/Routine.vue'),
         meta: { title: 'Rotina', description: 'Itens de rotina e regras de repetição' },
       },
       {
         path: 'sprint',
         name: 'sprint',
-        component: () => import('@/pages/Sprint.vue'),
+        component: ORGANIZATION_LOCKED ? lockedOrganization : () => import('@/pages/Sprint.vue'),
         meta: { title: 'Sprint', description: 'Semana planejada em colunas, de segunda a sexta' },
       },
     ],

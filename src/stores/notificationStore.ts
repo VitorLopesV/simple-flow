@@ -4,7 +4,11 @@ import { computed, ref } from 'vue'
 import { getErrorMessage } from '@/services/http'
 import { notificationService } from '@/services/notificationService'
 import type { AppNotification } from '@/types/notification'
+import { ORGANIZATION_LOCKED } from '@/utils/features'
 import { useAuthStore } from './authStore'
+
+/** Alertas que apontam para telas do módulo Organização; somem do sino enquanto ele está bloqueado. */
+const ORGANIZATION_KINDS = ['TAREFA_ATRASADA', 'ROTINA_INCOMPLETA', 'RESULTADO_SPRINT']
 
 /** Prefixo da chave do "já visto"; o id do usuário completa, para contas diferentes não se misturarem. */
 const SEEN_KEY_PREFIX = 'simpleflow.seenAlerts'
@@ -57,7 +61,8 @@ export const useNotificationStore = defineStore('notification', () => {
     loading.value = true
     error.value = null
     try {
-      const list = await notificationService.list()
+      const all = await notificationService.list()
+      const list = ORGANIZATION_LOCKED ? all.filter((item) => !ORGANIZATION_KINDS.includes(String(item.kind))) : all
       if (current !== loadId) return
       notifications.value = list
       // Descarta ids de alertas que já sumiram, para a lista guardada não crescer sem fim.

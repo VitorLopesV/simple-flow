@@ -66,7 +66,7 @@ describe('cabeçalho', () => {
   })
 
   it('carrega os alertas ao montar e recarrega ao abrir o sino', async () => {
-    listMock.mockResolvedValue([{ id: 'a1', kind: 'TAREFA_ATRASADA', title: 'Tarefa atrasada', description: 'x', date: '2026-11-17' }])
+    listMock.mockResolvedValue([{ id: 'a1', kind: 'CONTA_VENCIDA', title: 'Conta vencida', description: 'x', date: '2026-11-17' }])
     const screen = mountComponent()
     await flushPromises()
 
@@ -80,7 +80,7 @@ describe('cabeçalho', () => {
   })
 
   it('abrir o sino marca os alertas como vistos e zera o contador', async () => {
-    listMock.mockResolvedValue([{ id: 'a1', kind: 'TAREFA_ATRASADA', title: 'Tarefa atrasada', description: 'x', date: '2026-11-17' }])
+    listMock.mockResolvedValue([{ id: 'a1', kind: 'CONTA_VENCIDA', title: 'Conta vencida', description: 'x', date: '2026-11-17' }])
     const screen = mountComponent()
     await flushPromises()
 

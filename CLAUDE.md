@@ -89,6 +89,10 @@ Ao adicionar um recurso novo, crie o arquivo correspondente em cada camada (`typ
 - **Barra de rolagem: um único padrão global** em `main.css` (polegar fino e arredondado em `--border`, `--muted-foreground` no hover/arraste, sem trilho nem setas), via `::-webkit-scrollbar` para Chrome/Edge/Safari e `scrollbar-width`/`scrollbar-color` só como fallback do Firefox (`@supports not selector(::-webkit-scrollbar)`). Não crie classe de rolagem por componente nem defina `scrollbar-width`/`scrollbar-color` fora do fallback: no Chrome 121+ eles anulam o `::-webkit-scrollbar` e a barra padrão com setas volta. `scrollbar-gutter`, se preciso, vai na própria área que rola.
 - `Chart.js` não lê CSS custom properties — resolva as cores manualmente (paleta fixa do tema escuro) em qualquer componente de gráfico novo (ver `StatisticsChart.vue`).
 
+## Módulo Organização bloqueado
+
+`ORGANIZATION_LOCKED` em `src/utils/features.ts` (hoje `true`) bloqueia Tarefas, Rotina e Sprint até o lançamento: as três rotas abrem `pages/OrganizationLocked.vue` (tela "em obras", `BaseComingSoon`), o menu lateral mostra o selo "Em breve", o Início troca progresso e tarefas de hoje por um aviso (sem chamar `homeStore.load()`) e o sino esconde os alertas de tarefa, rotina e sprint. As páginas e stores originais continuam no código; para liberar, troque a constante para `false`. Finanças não são afetadas.
+
 ## Formulários
 
 Padrão a seguir para telas novas: `vee-validate` (`useForm`/`useField`) + regras de `src/utils/validators.ts` (`required`, `minLength`, `positiveAmount`, `isoDate`, etc., combináveis via `compose(...)`) — é o padrão usado em `CreditCardForm.vue`/`TransactionForm.vue`. As telas de login/registro ainda validam manualmente (divergência histórica, não copie esse padrão em telas novas).

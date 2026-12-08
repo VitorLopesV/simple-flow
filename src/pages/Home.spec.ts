@@ -10,6 +10,14 @@ import { expenseService } from '@/services/expenseService'
 import type { DashboardSummary } from '@/types/dashboard'
 import type { HomeOccurrence, HomeSummary, HomeTask } from '@/types/home'
 
+// Estado mutável para cada teste escolher se o módulo Organização está bloqueado ou liberado.
+const features = vi.hoisted(() => ({ locked: false }))
+vi.mock('@/utils/features', () => ({
+  get ORGANIZATION_LOCKED() {
+    return features.locked
+  },
+}))
+
 vi.mock('@/services/homeService', () => ({ homeService: { summary: vi.fn() } }))
 vi.mock('@/services/notificationService', () => ({ notificationService: { list: vi.fn() } }))
 vi.mock('@/services/dashboardService', () => ({ dashboardService: { summary: vi.fn() } }))
@@ -103,6 +111,7 @@ async function mountHome(data: HomeSummary = summary()) {
 const byTestId = (screen: VueWrapper, id: string) => screen.find(`[data-testid="${id}"]`)
 
 beforeEach(() => {
+  features.locked = false
   setActivePinia(createPinia())
   vi.resetAllMocks()
   alertsMock.mockResolvedValue([])
@@ -294,5 +303,46 @@ describe('valores do mês acima do gráfico', () => {
 
     expect(byTestId(screen, 'home-finance-cards').text()).not.toContain('R$')
     expect(byTestId(screen, 'home-finance-cards').findAll('[class*="animate-pulse"], [aria-busy="true"]').length).toBeGreaterThan(0)
+  })
+})
+
+describe('Home: Organização bloqueada', () => {
+  async function mountLocked() {
+    features.locked = true
+    wrapper = mount(Home, {
+      attachTo: document.body,
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('mostra o aviso "em obras" no lugar do progresso e das tarefas de hoje', async () => {
+    const screen = await mountLocked()
+
+    expect(byTestId(screen, 'home-organization-locked').text()).toContain('Em obras')
+    expect(byTestId(screen, 'home-tasks').exists()).toBe(false)
+    expect(screen.text()).not.toContain('Planejar a semana')
+  })
+
+  it('não busca o resumo de tarefas, rotina e sprint', async () => {
+    await mountLocked()
+
+    expect(summaryMock).not.toHaveBeenCalled()
+  })
+
+  it('as finanças continuam livres: cards de valores e gráfico', async () => {
+    const screen = await mountLocked()
+
+    expect(byTestId(screen, 'home-finance-cards').exists()).toBe(true)
+    expect(screen.findComponent({ name: 'IncomeExpenseChart' }).exists()).toBe(true)
+  })
+
+  it('no domingo não convida a planejar a semana', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-22T15:00:00Z'))
+    const screen = await mountLocked()
+
+    expect(byTestId(screen, 'planning-reminder').exists()).toBe(false)
   })
 })

@@ -78,4 +78,13 @@ describe('AppSidebar', () => {
     expect(nav.html()).not.toMatch(/divide-|border-t|border-b/)
     expect(nav.find('h2').classes()).toContain('mb-1')
   })
+
+  it('Organização bloqueada: itens seguem clicáveis e levam o selo "Em breve"', async () => {
+    const wrapper = await mountSidebar('/home')
+
+    const section = wrapper.findAll('nav section')[2]!
+    const links = section.findAll('a')
+    expect(links.map((a) => a.text().replace(/\s+/g, ' '))).toEqual(['Tarefas Em breve', 'Rotina Em breve', 'Sprint Em breve'])
+    expect(section.findAll('[data-testid="menu-locked-badge"]')).toHaveLength(3)
+  })
 })

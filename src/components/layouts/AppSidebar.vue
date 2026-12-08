@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarCheck, CalendarRange, House, ListChecks, X } from '@lucide/vue'
+import { CalendarCheck, CalendarRange, House, ListChecks, Lock, X } from '@lucide/vue'
 import type { Component } from 'vue'
 
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -7,6 +7,7 @@ import cardsIcon from '@/img/cards_pane_icon.svg'
 import dashboardIcon from '@/img/dashboard_pane_icon.svg'
 import inflowIcon from '@/img/financial_inflow_pane_icon.svg'
 import outflowIcon from '@/img/financial_outflow_pane_icon.svg'
+import { ORGANIZATION_LOCKED } from '@/utils/features'
 import { iconMaskStyle } from '@/utils/iconMask'
 
 // Mesma imagem do favicon (public/logo_website.svg).
@@ -24,6 +25,8 @@ interface MenuItem {
   icon?: string
   /** Classe de tamanho do ícone; o padrão acompanha `--sidebar-icon`. */
   iconSize?: string
+  /** Módulo ainda bloqueado: o item continua clicável (abre a tela "em obras"), mas leva o selo "Em breve". */
+  locked?: boolean
 }
 
 interface MenuGroup {
@@ -50,9 +53,9 @@ const groups: MenuGroup[] = [
     id: 'organization',
     title: 'Organização',
     items: [
-      { route: 'tasks', label: 'Tarefas', lucide: ListChecks },
-      { route: 'routine', label: 'Rotina', lucide: CalendarCheck },
-      { route: 'sprint', label: 'Sprint', lucide: CalendarRange },
+      { route: 'tasks', label: 'Tarefas', lucide: ListChecks, locked: ORGANIZATION_LOCKED },
+      { route: 'routine', label: 'Rotina', lucide: CalendarCheck, locked: ORGANIZATION_LOCKED },
+      { route: 'sprint', label: 'Sprint', lucide: CalendarRange, locked: ORGANIZATION_LOCKED },
     ],
   },
 ]
@@ -122,6 +125,14 @@ const groups: MenuGroup[] = [
               />
               <component :is="item.lucide ?? House" v-else class="size-(--sidebar-icon) shrink-0" aria-hidden="true" />
               {{ item.label }}
+              <span
+                v-if="item.locked"
+                class="bg-warning-soft text-warning ml-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-semibold uppercase"
+                data-testid="menu-locked-badge"
+              >
+                <Lock class="size-3" aria-hidden="true" />
+                Em breve
+              </span>
             </RouterLink>
           </li>
         </ul>
