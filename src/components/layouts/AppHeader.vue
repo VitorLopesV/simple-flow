@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Menu } from '@lucide/vue'
+import { onMounted } from 'vue'
 
 import BaseButton from '@/components/common/BaseButton.vue'
 import NotificationMenu from '@/components/features/NotificationMenu.vue'
@@ -9,11 +10,14 @@ import { useNotificationStore } from '@/stores/notificationStore'
 const emit = defineEmits<{ openMenu: [] }>()
 
 const notificationStore = useNotificationStore()
+
+// O cabeçalho só existe com sessão aberta: carrega os alertas ao entrar e recarrega a cada abertura do sino.
+onMounted(() => notificationStore.load())
 </script>
 
 <template>
   <header
-    class="bg-background/85 sticky top-0 z-20 lg:static flex h-16 items-center gap-3 px-4 backdrop-blur sm:px-[50px] lg:h-auto lg:items-start lg:pt-[35px] lg:pb-4"
+    class="bg-background/85 sticky top-0 z-20 lg:static flex h-16 shrink-0 items-center gap-3 px-4 backdrop-blur lg:h-auto lg:items-start lg:pt-4 lg:pb-0"
   >
     <BaseButton
       variant="ghost"
@@ -27,7 +31,15 @@ const notificationStore = useNotificationStore()
     </BaseButton>
 
     <div class="ml-auto flex items-center gap-2">
-      <NotificationMenu :notifications="notificationStore.notifications" />
+      <NotificationMenu
+        :notifications="notificationStore.notifications"
+        :seen-ids="notificationStore.seenIds"
+        :loading="notificationStore.loading"
+        :error="notificationStore.error"
+        @open="notificationStore.load()"
+        @seen="notificationStore.markSeen"
+        @retry="notificationStore.load()"
+      />
       <UserMenu />
     </div>
   </header>

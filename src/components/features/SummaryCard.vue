@@ -20,6 +20,8 @@ const props = withDefaults(
     invertedChange?: boolean
     detail?: string
     loading?: boolean
+    /** Versão mais baixa, para telas onde o card divide a altura com um gráfico (Início). */
+    compact?: boolean
   }>(),
   {
     icon: null,
@@ -28,6 +30,7 @@ const props = withDefaults(
     invertedChange: false,
     detail: '',
     loading: false,
+    compact: false,
   },
 )
 
@@ -48,20 +51,24 @@ const changeColor = computed(() => {
 </script>
 
 <template>
-  <div class="bg-card border-border rounded-card border p-5 shadow-sm">
+  <div class="bg-card border-border rounded-card border shadow-sm" :class="compact ? 'p-3.5' : 'p-5'">
     <div class="flex items-start justify-between gap-3">
       <p class="text-muted-foreground text-sm font-medium">{{ label }}</p>
-      <span v-if="icon" class="rounded-lg p-2" :class="TONES[tone].icon">
+      <span v-if="icon" class="rounded-lg" :class="[TONES[tone].icon, compact ? 'p-1.5' : 'p-2']">
         <component :is="icon" class="size-4" aria-hidden="true" />
       </span>
     </div>
 
-    <BaseSkeleton v-if="loading" height="h-8" class="mt-3" />
-    <p v-else class="tabular-number mt-3 text-2xl font-semibold tracking-tight" :class="TONES[tone].value">
+    <BaseSkeleton v-if="loading" height="h-8" :class="compact ? 'mt-1.5' : 'mt-3'" />
+    <p
+      v-else
+      class="tabular-number font-semibold tracking-tight"
+      :class="[TONES[tone].value, compact ? 'mt-1.5 text-lg @lg:text-xl' : 'mt-3 text-2xl']"
+    >
       {{ formatCurrency(value) }}
     </p>
 
-    <div v-if="!loading" class="mt-2 flex items-center gap-2 text-sm">
+    <div v-if="!loading" class="flex flex-wrap items-center gap-x-2 text-sm" :class="compact ? 'mt-1 text-xs' : 'mt-2'">
       <span v-if="change !== null" class="inline-flex items-center gap-1 font-medium" :class="changeColor">
         <TrendingUp v-if="wentUp" class="size-4" aria-hidden="true" />
         <TrendingDown v-else class="size-4" aria-hidden="true" />

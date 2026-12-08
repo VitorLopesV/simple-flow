@@ -3,6 +3,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import AppLayout from '@/components/layouts/AppLayout.vue'
 import AuthLayout from '@/components/layouts/AuthLayout.vue'
 import { useAuthStore } from '@/stores/authStore'
+import { ORGANIZATION_LOCKED } from '@/utils/features'
 
 /**
  * Todas as páginas são carregadas sob demanda: o Vite gera um chunk por rota
@@ -11,6 +12,9 @@ import { useAuthStore } from '@/stores/authStore'
  * Os `path` continuam em português porque aparecem na barra de endereço do
  * usuário (e em links e favoritos já salvos); os `name` são código e ficam em inglês.
  */
+/** Com o módulo Organização bloqueado, as três rotas dele mostram a tela "em obras" (e a página real nem é carregada). */
+const lockedOrganization = () => import('@/pages/OrganizationLocked.vue')
+
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
@@ -20,12 +24,18 @@ const routes: RouteRecordRaw[] = [
     path: '/app',
     component: AppLayout,
     children: [
-      { path: '', redirect: { name: 'dashboard' } },
+      { path: '', redirect: { name: 'home' } },
+      {
+        path: 'inicio',
+        name: 'home',
+        component: () => import('@/pages/Home.vue'),
+        meta: { title: 'Início', description: 'Página inicial do SimpleFlow' },
+      },
       {
         path: 'dashboard',
         name: 'dashboard',
         component: () => import('@/pages/Dashboard.vue'),
-        meta: { title: 'Dashboard', description: 'Visão geral das suas finanças', noScroll: true },
+        meta: { title: 'Dashboard', description: 'Visão geral das suas finanças' },
       },
       {
         path: 'entradas',
@@ -44,6 +54,24 @@ const routes: RouteRecordRaw[] = [
         name: 'cards',
         component: () => import('@/pages/CreditCards.vue'),
         meta: { title: 'Cartões de Crédito', description: 'Cartões, faturas e transações' },
+      },
+      {
+        path: 'tarefas',
+        name: 'tasks',
+        component: ORGANIZATION_LOCKED ? lockedOrganization : () => import('@/pages/Tasks.vue'),
+        meta: { title: 'Tarefas', description: 'Áreas e tarefas do módulo Organização' },
+      },
+      {
+        path: 'rotina',
+        name: 'routine',
+        component: ORGANIZATION_LOCKED ? lockedOrganization : () => import('@/pages/Routine.vue'),
+        meta: { title: 'Rotina', description: 'Itens de rotina e regras de repetição' },
+      },
+      {
+        path: 'sprint',
+        name: 'sprint',
+        component: ORGANIZATION_LOCKED ? lockedOrganization : () => import('@/pages/Sprint.vue'),
+        meta: { title: 'Sprint', description: 'Semana planejada em colunas, de segunda a sexta' },
       },
     ],
   },
@@ -84,7 +112,7 @@ router.beforeEach((to) => {
   const isAuthRoute = to.path.startsWith('/auth')
 
   if (requiresAuth && !isAuthenticated) return { name: 'login' }
-  if (isAuthRoute && isAuthenticated) return { name: 'dashboard' }
+  if (isAuthRoute && isAuthenticated) return { name: 'home' }
 })
 
 router.afterEach(() => {

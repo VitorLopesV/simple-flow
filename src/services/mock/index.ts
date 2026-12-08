@@ -10,7 +10,11 @@ type Db = typeof import('./db')
 let cache: Promise<Db> | null = null
 
 export function mockDb(): Promise<Db> {
-  cache ??= import('./db')
+  cache ??= import('./db').then(async (db) => {
+    // Dados de demonstração da Organização; os testes partem de uma conta vazia.
+    if (import.meta.env.MODE !== 'test') (await import('./seedOrganization')).seedOrganization(db)
+    return db
+  })
   return cache
 }
 

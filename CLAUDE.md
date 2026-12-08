@@ -86,7 +86,12 @@ Ao adicionar um recurso novo, crie o arquivo correspondente em cada camada (`typ
 - Tailwind v4, tokens semânticos estilo shadcn em `src/assets/main.css` (`--background`, `--card`, `--primary`, `--success`, `--danger`...), definidos em `:root`. **Componentes usam só as classes semânticas (`bg-card`, `text-muted`...), nunca cor crua.**
 - O sistema tem **só o tema escuro**: não há modo claro, variante `dark:` nem seletor de tema. Os tokens ficam direto em `:root` e o `color-scheme: dark` também.
 - Helper `cn()` próprio (não `clsx`/`tailwind-merge`) — **não faz merge de conflito de classes Tailwind**, então ao usá-lo, classes que devem sobrescrever precisam vir por último no array/args.
+- **Barra de rolagem: um único padrão global** em `main.css` (polegar fino e arredondado em `--border`, `--muted-foreground` no hover/arraste, sem trilho nem setas), via `::-webkit-scrollbar` para Chrome/Edge/Safari e `scrollbar-width`/`scrollbar-color` só como fallback do Firefox (`@supports not selector(::-webkit-scrollbar)`). Não crie classe de rolagem por componente nem defina `scrollbar-width`/`scrollbar-color` fora do fallback: no Chrome 121+ eles anulam o `::-webkit-scrollbar` e a barra padrão com setas volta. `scrollbar-gutter`, se preciso, vai na própria área que rola.
 - `Chart.js` não lê CSS custom properties — resolva as cores manualmente (paleta fixa do tema escuro) em qualquer componente de gráfico novo (ver `StatisticsChart.vue`).
+
+## Módulo Organização bloqueado
+
+`ORGANIZATION_LOCKED` em `src/utils/features.ts` (hoje `true`) bloqueia Tarefas, Rotina e Sprint até o lançamento: as três rotas abrem `pages/OrganizationLocked.vue` (tela "em obras", `BaseComingSoon`), o menu lateral mostra o selo "Em breve", o Início troca progresso e tarefas de hoje por um aviso (sem chamar `homeStore.load()`) e o sino esconde os alertas de tarefa, rotina e sprint. As páginas e stores originais continuam no código; para liberar, troque a constante para `false`. Finanças não são afetadas.
 
 ## Formulários
 

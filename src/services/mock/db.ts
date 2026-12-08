@@ -13,6 +13,9 @@ import { faker } from '@faker-js/faker/locale/pt_BR'
 import type { Category } from '@/types/category'
 import { isFixedCategory } from '@/types/category'
 import type { ID, Period } from '@/types/common'
+import type { Area } from '@/types/area'
+import type { RoutineItem } from '@/types/routine'
+import type { Task } from '@/types/task'
 import type { CardTransaction, CreditCard, Invoice } from '@/types/creditCard'
 import type { Expense, ExpenseType, PaymentMethod } from '@/types/expense'
 import type { Income } from '@/types/income'
@@ -110,6 +113,55 @@ export const cards: CreditCard[] = [
 ]
 
 // ------------------------------------------------------------------ entradas
+
+// ------------------------------------------------------------------- áreas
+
+/** O usuário começa só com a Rotina, área do sistema que não se edita nem se exclui. */
+export const areas: Area[] = [
+  { id: newId('are'), name: 'Rotina', color: '#6366f1', system: true, createdAt: now() },
+]
+
+/** Backlog de tarefas; começa vazio, como uma conta nova. */
+export const tasks: Task[] = []
+
+/** Super task como o backend grava: progresso e estado são derivados das filhas, na leitura. */
+export interface SuperTaskRecord {
+  id: ID
+  areaId: ID
+  title: string
+  notes: string | null
+  endDate: string | null
+  completedAt: string | null
+  archived: boolean
+  archivedAt: string | null
+  createdAt: string
+}
+
+/** Super tasks; começam vazias, como uma conta nova. */
+export const superTasks: SuperTaskRecord[] = []
+
+/**
+ * Conclusão automática do backend: a Super task aberta com filhas e todas concluídas conclui sozinha
+ * (ao concluir a última filha, ou ao excluir/retirar a que faltava). Reabrir não reconclui.
+ */
+export function syncSuperTaskCompletion(superTaskId: ID | null | undefined): void {
+  const record = superTasks.find((item) => item.id === superTaskId)
+  if (!record || record.completedAt) return
+  const children = tasks.filter((task) => task.superTaskId === record.id)
+  if (children.length && children.every((task) => task.done)) record.completedAt = now()
+}
+
+/** Ocorrências de rotina concluídas: id da ocorrência -> instante (ISO). A conclusão é definitiva. */
+export const completedOccurrences = new Map<string, string>()
+
+/** Recompensa própria de cada sprint (id do sprint -> texto); sem entrada = usa a padrão. */
+export const sprintRewards = new Map<string, string>()
+
+/** Recompensa padrão do usuário; começa vazia, como uma conta nova. */
+export const defaultReward: { value: string | null } = { value: null }
+
+/** Itens de rotina; começam vazios, como uma conta nova. */
+export const routineItems: RoutineItem[] = []
 
 export const incomes: Income[] = []
 export const expenses: Expense[] = []

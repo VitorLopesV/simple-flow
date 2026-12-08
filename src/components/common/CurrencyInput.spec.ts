@@ -55,35 +55,68 @@ describe('exibição do valor', () => {
   })
 })
 
-describe('valor emitido ao digitar', () => {
-  it.each(['1.234,56', '1234,56', '1234.56', 'R$ 1.234,56'])('"%s" emite 1234.56', async (typed) => {
+describe('máscara ao digitar (estilo caixa eletrônico)', () => {
+  /** Simula o usuário digitando tecla a tecla: cada tecla acrescenta um caractere ao texto atual. */
+  async function type(wrapper: VueWrapper, keys: string) {
+    for (const key of keys) await field(wrapper).setValue(fieldValue(wrapper) + key)
+  }
+
+  it('os dígitos entram pelos centavos: 1, 12, 123, 123456', async () => {
     const wrapper = mountComponent()
+    const shown: string[] = []
 
-    await field(wrapper).setValue(typed)
+    for (const key of '123456') {
+      await type(wrapper, key)
+      shown.push(fieldValue(wrapper))
+    }
 
+    expect(shown).toEqual(['0,01', '0,12', '1,23', '12,34', '123,45', '1.234,56'])
     expect(lastEmitted(wrapper)).toBe(1234.56)
   })
 
   it('emite número, nunca texto', async () => {
     const wrapper = mountComponent()
 
-    await field(wrapper).setValue('50,5')
+    await type(wrapper, '505')
 
     expect(typeof lastEmitted(wrapper)).toBe('number')
-    expect(lastEmitted(wrapper)).toBe(50.5)
+    expect(lastEmitted(wrapper)).toBe(5.05)
   })
 
-  it('emite a cada alteração do texto', async () => {
+  it('teclas que não são dígitos são ignoradas', async () => {
     const wrapper = mountComponent()
+    await type(wrapper, '12')
 
-    await field(wrapper).setValue('1')
-    await field(wrapper).setValue('12')
-    await field(wrapper).setValue('12,5')
+    await type(wrapper, 'a')
+    await type(wrapper, '-')
+    await type(wrapper, ',')
 
-    expect(emittedValues(wrapper)).toEqual([1, 12, 12.5])
+    expect(fieldValue(wrapper)).toBe('0,12')
+    expect(lastEmitted(wrapper)).toBe(0.12)
   })
 
-  it('apagar o campo emite 0 (contrato atual: o modelo é sempre número, nunca null)', async () => {
+  it('Backspace remove o último dígito', async () => {
+    const wrapper = mountComponent()
+    await type(wrapper, '123456')
+
+    await field(wrapper).setValue('1.234,5')
+    expect(fieldValue(wrapper)).toBe('123,45')
+    await field(wrapper).setValue('123,4')
+    expect(fieldValue(wrapper)).toBe('12,34')
+    expect(lastEmitted(wrapper)).toBe(12.34)
+  })
+
+  it('apagar o último dígito deixa o campo vazio e emite 0', async () => {
+    const wrapper = mountComponent()
+    await type(wrapper, '5')
+
+    await field(wrapper).setValue('0,0')
+
+    expect(fieldValue(wrapper)).toBe('')
+    expect(lastEmitted(wrapper)).toBe(0)
+  })
+
+  it('apagar o campo emite 0 (o modelo é sempre número, nunca null)', async () => {
     const wrapper = mountComponent({ modelValue: 1234.5 })
 
     await field(wrapper).setValue('')
@@ -91,60 +124,175 @@ describe('valor emitido ao digitar', () => {
     expect(lastEmitted(wrapper)).toBe(0)
   })
 
+  it('digitar sobre um valor já formatado continua pelos centavos', async () => {
+    const wrapper = mountComponent({ modelValue: 1234.5 })
+
+    await type(wrapper, '9')
+
+    expect(fieldValue(wrapper)).toBe('12.345,09')
+  })
+
   it.each(['abc', '-', ',', '.', 'R$', '   ', '--5'])('entrada inválida %j emite um número finito', async (typed) => {
     const wrapper = mountComponent({ modelValue: 10 })
 
     await field(wrapper).setValue(typed)
 
-    const emitted = lastEmitted(wrapper)
-    expect(Number.isFinite(emitted)).toBe(true)
+    expect(Number.isFinite(lastEmitted(wrapper))).toBe(true)
   })
 
-  it('aceita valor negativo', async () => {
+  it('limita a quantidade de dígitos para o valor continuar seguro', async () => {
     const wrapper = mountComponent()
 
-    await field(wrapper).setValue('-50,00')
+    await field(wrapper).setValue('9'.repeat(30))
 
-    expect(lastEmitted(wrapper)).toBe(-50)
+    expect(Number.isSafeInteger(lastEmitted(wrapper)! * 100)).toBe(true)
   })
 
-  it('todo valor emitido é sempre um número finito', async () => {
-    const wrapper = mountComponent({ modelValue: 5 })
+  it('o cursor fica sempre no fim do campo', async () => {
+    const wrapper = mountComponent({}, {})
+    const input = field(wrapper).element as HTMLInputElement
 
-    for (const typed of ['1.234,56', '', 'x', '9999999999,99', '0,01', '  12  ']) {
-      await field(wrapper).setValue(typed)
-      expect(Number.isFinite(lastEmitted(wrapper))).toBe(true)
-    }
+    await type(wrapper, '123456')
+
+    expect(input.selectionStart).toBe(input.value.length)
   })
 })
 
-describe('texto durante a digitação e no blur', () => {
-  it('não reformata enquanto o usuário digita', async () => {
-    const wrapper = mountComponent()
+describe('cursor fora do fim do campo', () => {
+  /** Posiciona o cursor e pressiona a tecla; devolve se o navegador foi impedido de inserir sozinho. */
+  async function press(wrapper: VueWrapper, key: string, caret: number) {
+    const input = field(wrapper).element as HTMLInputElement
+    input.setSelectionRange(caret, caret)
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    input.dispatchEvent(event)
+    await wrapper.vm.$nextTick()
+    return event
+  }
 
-    await field(wrapper).setValue('1234,5')
+  it('dígito com o cursor no início entra pelos centavos (7.500,00 + 9 = 75.000,09)', async () => {
+    const wrapper = mountComponent({ modelValue: 7500 })
 
-    expect(fieldValue(wrapper)).toBe('1234,5')
+    const event = await press(wrapper, '9', 0)
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(fieldValue(wrapper)).toBe('75.000,09')
+    expect(lastEmitted(wrapper)).toBe(75000.09)
   })
 
-  it('no blur reformata o texto para 2 casas', async () => {
+  it('dígito com o cursor no meio também entra pelos centavos', async () => {
+    const wrapper = mountComponent({ modelValue: 7500 })
+
+    await press(wrapper, '9', 2)
+
+    expect(fieldValue(wrapper)).toBe('75.000,09')
+  })
+
+  it('Backspace com o cursor no início remove o último dígito', async () => {
+    const wrapper = mountComponent({ modelValue: 1234.56 })
+
+    await press(wrapper, 'Backspace', 0)
+
+    expect(fieldValue(wrapper)).toBe('123,45')
+    expect(lastEmitted(wrapper)).toBe(123.45)
+  })
+
+  it('Delete com o cursor no meio também remove o último dígito', async () => {
+    const wrapper = mountComponent({ modelValue: 1234.56 })
+
+    await press(wrapper, 'Delete', 3)
+
+    expect(fieldValue(wrapper)).toBe('123,45')
+  })
+
+  it('o cursor volta para o fim depois de digitar', async () => {
+    const wrapper = mountComponent({ modelValue: 7500 })
+    const input = field(wrapper).element as HTMLInputElement
+
+    await press(wrapper, '9', 0)
+
+    expect(input.selectionStart).toBe(input.value.length)
+  })
+
+  it('clicar e focar levam o cursor para o fim', async () => {
+    const wrapper = mountComponent({ modelValue: 7500 })
+    const input = field(wrapper).element as HTMLInputElement
+
+    for (const type of ['click', 'focus'] as const) {
+      input.setSelectionRange(0, 0)
+      await field(wrapper).trigger(type)
+      expect(input.selectionStart).toBe(input.value.length)
+    }
+  })
+
+  it('com o texto todo selecionado, o dígito substitui o valor', async () => {
+    const wrapper = mountComponent({ modelValue: 7500 })
+    const input = field(wrapper).element as HTMLInputElement
+    input.setSelectionRange(0, input.value.length)
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: '5', bubbles: true, cancelable: true }))
+    await wrapper.vm.$nextTick()
+
+    expect(fieldValue(wrapper)).toBe('0,05')
+  })
+
+  it('atalhos com Ctrl não são interceptados', async () => {
+    const wrapper = mountComponent({ modelValue: 7500 })
+    const event = new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true })
+
+    field(wrapper).element.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(false)
+  })
+})
+
+describe('colar valor', () => {
+  async function paste(wrapper: VueWrapper, text: string) {
+    const event = new Event('paste', { bubbles: true, cancelable: true }) as Event & {
+      clipboardData: { getData: () => string }
+    }
+    event.clipboardData = { getData: () => text }
+    field(wrapper).element.dispatchEvent(event)
+    await wrapper.vm.$nextTick()
+    return event
+  }
+
+  it.each(['1.234,56', '1234,56', '1234.56', 'R$ 1.234,56'])('"%s" vira 1.234,56', async (pasted) => {
     const wrapper = mountComponent()
-    await field(wrapper).setValue('1234,5')
+
+    const event = await paste(wrapper, pasted)
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(fieldValue(wrapper)).toBe('1.234,56')
+    expect(lastEmitted(wrapper)).toBe(1234.56)
+  })
+
+  it('substitui o valor que já estava no campo', async () => {
+    const wrapper = mountComponent({ modelValue: 99 })
+
+    await paste(wrapper, '5,5')
+
+    expect(fieldValue(wrapper)).toBe('5,50')
+    expect(lastEmitted(wrapper)).toBe(5.5)
+  })
+
+  it('texto sem número deixa o campo vazio', async () => {
+    const wrapper = mountComponent({ modelValue: 10 })
+
+    await paste(wrapper, 'abc')
+
+    expect(fieldValue(wrapper)).toBe('')
+    expect(lastEmitted(wrapper)).toBe(0)
+  })
+})
+
+describe('texto no blur', () => {
+  it('o texto já fica formatado durante a digitação e o blur o mantém', async () => {
+    const wrapper = mountComponent()
+    await field(wrapper).setValue('12345')
 
     await field(wrapper).trigger('blur')
 
-    expect(fieldValue(wrapper)).toBe('1.234,50')
-  })
-
-  it('no blur normaliza os demais formatos aceitos', async () => {
-    for (const typed of ['1234.56', 'R$ 1.234,56', '1234,56']) {
-      const wrapper = mountComponent()
-      await field(wrapper).setValue(typed)
-
-      await field(wrapper).trigger('blur')
-
-      expect(fieldValue(wrapper)).toBe('1.234,56')
-    }
+    expect(fieldValue(wrapper)).toBe('123,45')
   })
 
   it('no blur com texto inválido ou vazio o campo fica vazio', async () => {
@@ -166,7 +314,7 @@ describe('texto durante a digitação e no blur', () => {
 
   it('o blur não altera o valor numérico emitido', async () => {
     const wrapper = mountComponent()
-    await field(wrapper).setValue('1234,5')
+    await field(wrapper).setValue('12345')
     const before = lastEmitted(wrapper)
 
     await field(wrapper).trigger('blur')
@@ -176,11 +324,11 @@ describe('texto durante a digitação e no blur', () => {
 })
 
 describe('campo e rótulo', () => {
-  it('prefixo R$, teclado decimal, alinhamento à direita e placeholder padrão', () => {
+  it('prefixo R$, teclado numérico, alinhamento à direita e placeholder padrão', () => {
     const wrapper = mountComponent()
 
     expect(wrapper.text()).toContain('R$')
-    expect(field(wrapper).attributes('inputmode')).toBe('decimal')
+    expect(field(wrapper).attributes('inputmode')).toBe('numeric')
     expect(field(wrapper).attributes('placeholder')).toBe('0,00')
     expect(field(wrapper).classes()).toContain('text-right')
   })

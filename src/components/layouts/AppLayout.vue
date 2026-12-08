@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Toaster } from 'vue-sonner'
 
@@ -14,9 +14,6 @@ const categoryStore = useCategoryStore()
 const periodStore = usePeriodStore()
 
 const menuOpen = ref(false)
-
-/** Páginas que cabem na viewport (2xl+): a coluna assume a altura da tela e o conteúdo se ajusta. */
-const noScroll = computed(() => route.meta.noScroll === true)
 
 /** Competência pedida na URL (`?competencia=YYYY-MM`), já limitada ao intervalo navegável. */
 function applyQueryPeriod(): void {
@@ -41,7 +38,7 @@ watch(() => route.fullPath, () => (menuOpen.value = false))
 </script>
 
 <template>
-  <div class="min-h-full">
+  <div class="relative h-dvh overflow-hidden">
     <a
       href="#main-content"
       class="bg-primary text-primary-foreground sr-only z-50 rounded-lg px-4 py-2 focus:not-sr-only focus:absolute focus:left-4 focus:top-4"
@@ -52,15 +49,13 @@ watch(() => route.fullPath, () => (menuOpen.value = false))
     <AppSidebar :open="menuOpen" @close="menuOpen = false" />
 
     <div
-      class="flex min-h-full min-w-0 flex-col lg:pl-(--sidebar-width)"
-      :class="noScroll && '2xl:h-dvh 2xl:overflow-hidden'"
+      class="flex h-full min-w-0 flex-col lg:pl-(--sidebar-width)"
     >
       <AppHeader @open-menu="menuOpen = true" />
 
       <main
         id="main-content"
-        class="min-w-0 flex-1 px-4 py-6 sm:px-[50px]"
-        :class="noScroll && '2xl:flex 2xl:min-h-0 2xl:flex-col 2xl:pb-6'"
+        class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4 pt-4 pb-4 lg:pt-8.5"
       >
         <RouterView v-slot="{ Component }">
           <Transition

@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { cn } from '@/utils/cn'
 
 type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'success' | 'warning'
-type Size = 'sm' | 'md' | 'lg' | 'icon'
+type Size = 'sm' | 'md' | 'lg' | 'icon' | 'icon-sm'
 
 const props = withDefaults(
   defineProps<{
@@ -42,6 +42,8 @@ const SIZES: Record<Size, string> = {
   md: 'h-10 px-4 text-sm gap-2',
   lg: 'h-11 px-6 text-base gap-2',
   icon: 'h-9 w-9 justify-center',
+  // Área de clique mínima de 24x24px (WCAG 2.2 AA), para alinhar o desenho do ícone à borda do card.
+  'icon-sm': 'h-6 w-6 justify-center',
 }
 
 const inactive = computed(() => props.disabled || props.loading)

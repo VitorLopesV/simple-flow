@@ -51,7 +51,9 @@ export class EditedMonthsError extends ApiError {
 /** Converte o 409 com `mesesAlterados` em `EditedMonthsError`; outros erros passam iguais. */
 export function asEditedMonthsError(error: unknown): unknown {
   if (!(error instanceof ApiError) || error.status !== 409) return error
-  const months = (error.data as Partial<EditedMonthsConflictDto> | undefined)?.mesesAlterados
+  const data = error.data as Partial<EditedMonthsConflictDto> | undefined
+  // O backend responde `mesesAfetados`; `mesesAlterados` é o nome antigo.
+  const months = data?.mesesAfetados ?? data?.mesesAlterados
   return Array.isArray(months) ? new EditedMonthsError(months.map(String), error.message) : error
 }
 

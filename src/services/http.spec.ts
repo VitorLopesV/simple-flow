@@ -203,6 +203,15 @@ describe('meses seguintes alterados (409)', () => {
     expect((error as EditedMonthsError).message).toBe('Há meses alterados.')
   })
 
+  it('asEditedMonthsError converte o 409 com mesesAfetados (campo do backend)', async () => {
+    script = (config) => respond(config, 409, { message: 'Há meses alterados.', mesesAfetados: ['2026-11'] })
+
+    const error = asEditedMonthsError(await http.delete('/saidas/1').catch((e: unknown) => e))
+
+    expect(error).toBeInstanceOf(EditedMonthsError)
+    expect((error as EditedMonthsError).months).toEqual(['2026-11'])
+  })
+
   it.each([
     [409, { message: 'Conflito qualquer.' }],
     [422, { mesesAlterados: ['2026-10'] }],

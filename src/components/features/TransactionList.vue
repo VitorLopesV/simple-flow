@@ -159,8 +159,8 @@ function rowClass(transaction: Transaction): string {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <div v-if="loading" class="flex flex-col gap-3 p-5">
+  <div class="flex min-h-0 flex-1 flex-col gap-4">
+    <div v-if="loading" class="flex shrink-0 flex-col gap-3 p-5">
       <BaseSkeleton v-for="line in 5" :key="line" height="h-10" />
     </div>
 
@@ -172,7 +172,7 @@ function rowClass(transaction: Transaction): string {
 
     <template v-else>
       <!-- Tabela (telas médias em diante) -->
-      <div class="hidden md:block">
+      <div class="hidden min-h-0 flex-1 overflow-y-auto md:block">
         <table class="w-full table-fixed text-xs wrap-anywhere lg:text-sm">
           <caption class="sr-only">
             Lista de {{ isExpense ? 'saídas' : 'entradas' }} do período selecionado
@@ -199,7 +199,7 @@ function rowClass(transaction: Transaction): string {
               <col class="w-[10%]" />
             </template>
           </colgroup>
-          <thead>
+          <thead class="bg-card sticky top-0 z-10">
             <tr class="text-muted-foreground border-border border-b text-left">
               <th scope="col" class="px-2 py-3 lg:px-3 xl:px-5 font-medium">Descrição</th>
               <th scope="col" class="px-2 py-3 lg:px-3 xl:px-5 font-medium">Categoria</th>
@@ -314,7 +314,7 @@ function rowClass(transaction: Transaction): string {
       </div>
 
       <!-- Cartões (mobile) -->
-      <ul class="divide-border divide-y md:hidden">
+      <ul class="divide-border min-h-0 flex-1 divide-y overflow-y-auto md:hidden">
         <li
           v-for="transaction in items"
           :key="transaction.id"
@@ -391,7 +391,7 @@ function rowClass(transaction: Transaction): string {
         </li>
       </ul>
 
-      <div class="px-5 pb-5">
+      <div class="shrink-0 px-5 pb-5">
         <BasePagination
           :page="page"
           :total-pages="totalPages"

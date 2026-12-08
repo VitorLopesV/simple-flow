@@ -7,15 +7,20 @@ withDefaults(
     noPadding?: boolean
     /** Em telas muito largas (2xl+), o card ocupa a altura do pai e o corpo estica (dashboard sem scroll). */
     fill?: boolean
+    /**
+     * Tela fixa em qualquer largura: o card pode encolher abaixo do conteúdo e o corpo rola
+     * por dentro, para a página nunca ganhar barra de rolagem.
+     */
+    fit?: boolean
   }>(),
-  { title: '', description: '', noPadding: false, fill: false },
+  { title: '', description: '', noPadding: false, fill: false, fit: false },
 )
 </script>
 
 <template>
   <section
     class="bg-card text-card-foreground border-border rounded-card min-w-0 border shadow-sm"
-    :class="fill && '2xl:flex 2xl:h-full 2xl:min-h-0 2xl:flex-col'"
+    :class="[fill && '2xl:flex 2xl:h-full 2xl:min-h-0 2xl:flex-col', fit && 'flex min-h-0 shrink flex-col']"
   >
     <header
       v-if="title || $slots.header || $slots.actions"
@@ -35,7 +40,12 @@ withDefaults(
       </div>
     </header>
 
-    <div :class="[noPadding ? '' : fill ? 'p-5 2xl:p-3' : 'p-5', fill && '2xl:min-h-0 2xl:flex-1']">
+    <div :class="[
+        noPadding ? '' : fill ? 'p-5 2xl:p-3' : 'p-5',
+        fill && '2xl:min-h-0 2xl:flex-1',
+        fit && 'flex min-h-0 flex-1 flex-col overflow-y-auto',
+      ]"
+    >
       <slot />
     </div>
 
