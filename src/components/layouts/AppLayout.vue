@@ -55,7 +55,7 @@ watch(() => route.fullPath, () => (menuOpen.value = false))
 
       <main
         id="main-content"
-        class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4 pt-4 pb-4 lg:pt-3.5"
+        class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4 pt-4 pb-4 lg:pt-6.5"
       >
         <RouterView v-slot="{ Component }">
           <Transition
