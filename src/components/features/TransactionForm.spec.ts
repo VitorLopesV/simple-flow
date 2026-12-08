@@ -276,6 +276,79 @@ describe('recorrência — demais regras', () => {
     expect(field(wrapper, 'Quantidade de parcelas').element.value).toBe('1')
   })
 
+  it('cartão à vista: campo "Valor" e sem total calculado', async () => {
+    const wrapper = mountForm({ kind: 'SAIDA', context: 'card', categories: EXPENSE_CATEGORIES })
+
+    expect(field(wrapper, 'Valor').element.tagName).toBe('INPUT')
+    expect(wrapper.text()).not.toContain('Valor da parcela')
+    expect(wrapper.find('[data-testid="purchase-total"]').exists()).toBe(false)
+  })
+
+  it('cartão com mais de 1 parcela: o campo vira "Valor da parcela" e mostra o total calculado', async () => {
+    const wrapper = mountForm({ kind: 'SAIDA', context: 'card', categories: EXPENSE_CATEGORIES })
+
+    await field(wrapper, 'Quantidade de parcelas').setValue('10')
+    await field(wrapper, 'Valor da parcela').setValue('12000')
+
+    expect(wrapper.get('[data-testid="purchase-total"]').text()).toContain('Total da compra: R$')
+    expect(wrapper.get('[data-testid="purchase-total"]').text().replace(/s/g, ' ')).toContain('1.200,00')
+  })
+
+  it('o total acompanha a quantidade de parcelas e o valor digitado', async () => {
+    const wrapper = mountForm({ kind: 'SAIDA', context: 'card', categories: EXPENSE_CATEGORIES })
+    await field(wrapper, 'Quantidade de parcelas').setValue('3')
+    await field(wrapper, 'Valor da parcela').setValue('5000')
+    expect(wrapper.get('[data-testid="purchase-total"]').text()).toContain('150,00')
+
+    await field(wrapper, 'Quantidade de parcelas').setValue('4')
+
+    expect(wrapper.get('[data-testid="purchase-total"]').text()).toContain('200,00')
+  })
+
+  it('cartão parcelado emite o valor da parcela em amount e a quantidade em totalInstallments', async () => {
+    const wrapper = mountForm({ kind: 'SAIDA', context: 'card', categories: EXPENSE_CATEGORIES })
+    await field(wrapper, 'Descrição').setValue('Notebook')
+    await field(wrapper, 'Quantidade de parcelas').setValue('10')
+    await field(wrapper, 'Valor da parcela').setValue('12000')
+    await field(wrapper, 'Categoria').setValue('cat_desp_variavel')
+    await field(wrapper, 'Tipo').setValue('OUTROS')
+
+    await submit(wrapper)
+
+    const [payload] = wrapper.emitted('save')![0] as [Record<string, unknown>]
+    expect(payload).toMatchObject({ amount: 120, totalInstallments: 10, installment: 1 })
+  })
+
+  it('edição de transação parcelada mantém o parcelamento travado e o valor da parcela', () => {
+    const transaction: CardTransaction = {
+      id: 'trc_2',
+      cardId: 'car_1',
+      invoiceId: 'fat_1',
+      description: 'Notebook',
+      amount: 120,
+      date: '2026-08-10',
+      categoryId: 'cat_desp_variavel',
+      type: 'OUTROS',
+      installment: 2,
+      totalInstallments: 10,
+      recurring: false,
+      createdAt: '2026-08-10T12:00:00.000Z',
+      updatedAt: '2026-08-10T12:00:00.000Z',
+    }
+    const wrapper = mountForm({ kind: 'SAIDA', context: 'card', categories: EXPENSE_CATEGORIES, transaction })
+
+    expect(field(wrapper, 'Quantidade de parcelas').element.disabled).toBe(true)
+    expect(field(wrapper, 'Quantidade de parcelas').element.value).toBe('10')
+    expect(field(wrapper, 'Valor da parcela').element.value).toBe('120,00')
+  })
+
+  it('saída fora do cartão nunca mostra "Valor da parcela"', () => {
+    const wrapper = mountForm({ kind: 'SAIDA', categories: EXPENSE_CATEGORIES })
+
+    expect(wrapper.text()).not.toContain('Valor da parcela')
+    expect(wrapper.find('[data-testid="purchase-total"]').exists()).toBe(false)
+  })
+
   it('editar um mês da série salva a data do próprio registro, não a de criação', async () => {
     const wrapper = mountForm({
       kind: 'SAIDA',

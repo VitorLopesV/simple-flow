@@ -18,6 +18,7 @@ import type { Income, IncomePayload, IncomeType } from '@/types/income'
 import { INCOME_TYPE_OPTIONS } from '@/types/income'
 import type { Expense, ExpensePayload, ExpenseStatus, ExpenseType, PaymentMethod } from '@/types/expense'
 import { EXPENSE_STATUS_OPTIONS, EXPENSE_TYPE_OPTIONS, PAYMENT_METHOD_OPTIONS } from '@/types/expense'
+import { formatCurrency } from '@/utils/currencyFormatter'
 import { toISODate } from '@/utils/dateFormatter'
 import {
   compose,
@@ -159,6 +160,14 @@ const installmentsLocked = computed(
   () => isCard.value && (isEditing.value || (recurring.value && recurringAvailable.value)),
 )
 
+/** No cartão, com mais de 1 parcela o campo de valor é o valor de cada parcela. */
+const isInstallmentPurchase = computed(() => isCard.value && Number(installmentCount.value) > 1)
+
+/** Total da compra (parcelas × valor da parcela), só para leitura. */
+const purchaseTotal = computed(
+  () => Math.round(Number(installmentCount.value) * Number(amount.value || 0) * 100) / 100,
+)
+
 watch(installmentCount, (current) => {
   if (!isEditing.value && Number(current) > 1) recurring.value = false
 })
@@ -234,7 +243,7 @@ function emitSave(form: FormValues): void {
   if (isCard.value) {
     // Parcelamento não é editável por aqui: preserva o que a transação já tinha.
     // Numa transação nova, a quantidade de parcelas escolhida vira totalInstallments —
-    // é quem chama (creditCardStore) que divide o valor e lança uma por fatura futura.
+    // é quem chama (creditCardStore) que lança uma por fatura futura; `amount` é o valor de cada parcela.
     const current = props.transaction as CardTransaction | null
 
     emit('save', {
@@ -278,7 +287,15 @@ function emitSave(form: FormValues): void {
       autocomplete="off"
     />
 
-    <CurrencyInput v-model="amount" label="Valor" :error="amountError" required />
+    <CurrencyInput
+      v-model="amount"
+      :label="isInstallmentPurchase ? 'Valor da parcela' : 'Valor'"
+      :error="amountError"
+      required
+    />
+    <p v-if="isInstallmentPurchase" class="text-muted-foreground -mt-2 text-sm" data-testid="purchase-total">
+      Total da compra: {{ formatCurrency(purchaseTotal) }}
+    </p>
 
     <div class="grid gap-4 sm:grid-cols-2">
       <BaseSelect
@@ -331,7 +348,7 @@ function emitSave(form: FormValues): void {
           ? 'O parcelamento não pode ser alterado depois de lançado.'
           : installmentsLocked
           ? 'Lançamento recorrente não tem parcelas.'
-          : 'Divide o valor em parcelas iguais, uma lançada em cada fatura.'
+          : 'Cada parcela é lançada em uma fatura, com o valor da parcela informado.'
       "
       required
     />
