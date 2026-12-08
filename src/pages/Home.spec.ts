@@ -15,7 +15,6 @@ vi.mock('@/services/dashboardService', () => ({ dashboardService: { summary: vi.
 vi.mock('@/services/taskService', () => ({ taskService: { complete: vi.fn() } }))
 
 const summaryMock = vi.mocked(homeService.summary)
-const completeTaskMock = vi.mocked(taskService.complete)
 const alertsMock = vi.mocked(notificationService.list)
 
 function occurrence(id: string, name: string, overrides: Partial<HomeOccurrence> = {}): HomeOccurrence {
@@ -199,61 +198,13 @@ describe('Home', () => {
   })
 })
 
-describe('Home: concluir com confirmação', () => {
-  it('concluir uma tarefa abre a confirmação e só conclui ao confirmar', async () => {
-    completeTaskMock.mockResolvedValue({} as never)
+describe('Home: somente visualização', () => {
+  it('não oferece concluir tarefas nem abre confirmação', async () => {
     const screen = await mountHome()
 
-    await screen.get('[aria-label="Concluir Tarefa t1"]').trigger('click')
-    await flushPromises()
-    expect(completeTaskMock).not.toHaveBeenCalled()
-    const dialog = document.body.querySelector('[role="dialog"]')!
-    expect(dialog.textContent).toContain('Essa ação não pode ser desfeita')
-
-    const confirm = [...dialog.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Concluir')!
-    confirm.click()
-    await flushPromises()
-
-    expect(completeTaskMock).toHaveBeenCalledWith('t1')
-    expect(summaryMock).toHaveBeenCalledTimes(2)
-    // Concluir pode apagar um alerta: o sino é recarregado.
-    expect(alertsMock).toHaveBeenCalled()
-  })
-
-  it('tarefa atrasada avisa que concluir agora vale 20% dos pontos', async () => {
-    const screen = await mountHome()
-
-    await screen.get('[aria-label="Concluir Tarefa t2"]').trigger('click')
-    await flushPromises()
-
-    expect(document.body.querySelector('[data-testid="late-warning"]')?.textContent).toContain('20%')
-  })
-
-  it('cancelar não conclui nada', async () => {
-    const screen = await mountHome()
-
-    await screen.get('[aria-label="Concluir Tarefa t1"]').trigger('click')
-    await flushPromises()
-    const cancel = [...document.body.querySelectorAll('[role="dialog"] button')].find((button) => button.textContent?.trim() === 'Cancelar')!
-    ;(cancel as HTMLElement).click()
-    await flushPromises()
-
-    expect(completeTaskMock).not.toHaveBeenCalled()
-  })
-
-  it('falha ao concluir mantém a tela e não fecha a confirmação em silêncio', async () => {
-    completeTaskMock.mockRejectedValue(new Error('x'))
-    const screen = await mountHome()
-
-    await screen.get('[aria-label="Concluir Tarefa t1"]').trigger('click')
-    await flushPromises()
-    const confirm = [...document.body.querySelectorAll('[role="dialog"] button')].find((button) => button.textContent?.trim() === 'Concluir')!
-    ;(confirm as HTMLElement).click()
-    await flushPromises()
-
-    expect(completeTaskMock).toHaveBeenCalled()
-    expect(byTestId(screen, 'home-tasks').exists()).toBe(true)
-    expect(summaryMock).toHaveBeenCalledTimes(1)
+    expect(screen.find('[aria-label^="Concluir"]').exists()).toBe(false)
+    expect(screen.findAll('[data-testid="task-item"] button')).toHaveLength(0)
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull()
   })
 })
 

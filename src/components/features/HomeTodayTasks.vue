@@ -2,15 +2,13 @@
 import { Check, CircleCheck, Clock } from '@lucide/vue'
 
 import BaseBadge from '@/components/common/BaseBadge.vue'
-import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import type { HomeTask } from '@/types/home'
 import { formatMinutes } from '@/utils/sprint'
 import { fullPoints, latePoints } from '@/utils/taskCompletion'
 
-/** Tarefas de hoje, por hora. Concluir pede a confirmação à tela (a mesma do Sprint). */
-defineProps<{ tasks: HomeTask[]; busy?: boolean }>()
-const emit = defineEmits<{ complete: [task: HomeTask] }>()
+/** Tarefas de hoje, por hora, só para visualização: concluir é feito nas telas Tarefas e Sprint. */
+defineProps<{ tasks: HomeTask[] }>()
 </script>
 
 <template>
@@ -55,16 +53,6 @@ const emit = defineEmits<{ complete: [task: HomeTask] }>()
             </BaseBadge>
           </p>
         </div>
-        <BaseButton
-          v-if="!task.done"
-          size="sm"
-          variant="outline"
-          :disabled="busy"
-          :aria-label="`Concluir ${task.title}`"
-          @click="emit('complete', task)"
-        >
-          Concluir
-        </BaseButton>
       </li>
     </ul>
   </BaseCard>
