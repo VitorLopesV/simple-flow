@@ -101,7 +101,7 @@ async function confirmRemove(): Promise<void> {
     </p>
 
     <section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" aria-label="Itens da rotina">
-      <div v-if="store.loading && !store.items.length" class="bg-card border-border rounded-card border p-4">
+      <div v-if="store.loading && !store.items.length" class="bg-card border-border rounded-card border p-2.5">
         <BaseSkeleton :lines="2" height="h-6" />
       </div>
 
@@ -109,7 +109,7 @@ async function confirmRemove(): Promise<void> {
         <li
           v-for="item in store.items"
           :key="item.id"
-          class="bg-card border-border rounded-card flex flex-col gap-3 border p-4"
+          class="bg-card border-border rounded-card flex flex-col gap-3 border p-2.5"
           :data-testid="`routine-${item.id}`"
         >
           <div class="flex items-start gap-3">
@@ -119,10 +119,11 @@ async function confirmRemove(): Promise<void> {
                 {{ repeatSummary(item) }} · {{ timesSummary(item) }}
               </p>
             </div>
-            <div class="flex gap-1">
+            <!-- Margem negativa de 4px compensa o respiro do botão de 24px (ícone de 16px), deixando o desenho a 10px da borda. -->
+            <div class="-mt-1 -mr-1 flex gap-1">
               <BaseButton
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 :aria-label="`Editar ${item.name}`"
                 @click="openEdit(item)"
               >
@@ -130,7 +131,7 @@ async function confirmRemove(): Promise<void> {
               </BaseButton>
               <BaseButton
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 class="hover:text-danger"
                 :aria-label="`Excluir ${item.name}`"
                 @click="askRemove(item)"
