@@ -33,6 +33,14 @@ afterEach(() => {
 })
 
 describe('cabeçalho', () => {
+  it('usa 16px de espaçamento lateral e no topo, sem os 50px antigos', () => {
+    const header = mountComponent().find('header')
+
+    expect(header.classes()).toContain('px-4')
+    expect(header.classes()).toContain('lg:pt-4')
+    expect(header.classes().join(' ')).not.toMatch(/50px|25px/)
+  })
+
   it('mostra o sino de notificações logo antes do menu de usuário', () => {
     const screen = mountComponent()
 
