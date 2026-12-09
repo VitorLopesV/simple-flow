@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { CalendarCheck, CircleCheck, ListChecks, Pencil, Plus, Receipt, Repeat, Trash2 } from '@lucide/vue'
+import { CalendarCheck, CircleCheck, Pencil, Plus, Receipt, Repeat, Trash2 } from '@lucide/vue'
 import { computed } from 'vue'
 
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import BatchActionBar from '@/components/features/BatchActionBar.vue'
 import CategoryFilter from '@/components/features/CategoryFilter.vue'
+import { useRowSelection } from '@/composables/useRowSelection'
 import { useCategoryStore } from '@/stores/categoryStore'
 import type { CardTransaction, CreditCardWithInvoice } from '@/types/creditCard'
 import { INVOICE_STATUS_LABEL } from '@/types/creditCard'
@@ -25,9 +27,6 @@ const props = defineProps<{
   type: ExpenseType | null
   search: string
   hasActiveFilter: boolean
-  /** Ids marcados (já restritos ao que está visível). */
-  selectedIds?: string[]
-  allSelected?: boolean
 }>()
 const emit = defineEmits<{
   pay: [invoiceId: string]
@@ -38,16 +37,20 @@ const emit = defineEmits<{
   'update:type': [value: ExpenseType | null]
   'update:search': [value: string]
   clear: []
-  toggleSelection: [id: string]
-  toggleSelectAll: []
   editSelected: []
   removeSelected: []
 }>()
 
 const categoryStore = useCategoryStore()
 
-const selectedCount = computed(() => props.selectedIds?.length ?? 0)
-const isSelected = (id: string) => props.selectedIds?.includes(id) ?? false
+/** Ids marcados (já restritos ao que está visível). */
+const selectedIds = defineModel<string[]>('selectedIds', { default: () => [] })
+
+const { rowAttrs, rowClass } = useRowSelection<CardTransaction>(selectedIds)
+
+function selectAll(): void {
+  selectedIds.value = props.filteredTransactions.map((transaction) => transaction.id)
+}
 
 const invoice = computed(() => props.item?.invoice ?? null)
 const transactions = computed(() => invoice.value?.transactions ?? [])
@@ -182,31 +185,23 @@ const categorySummary = computed(() => {
       </EmptyState>
 
       <template v-else>
-        <div class="border-border flex flex-wrap items-center gap-2 border-b px-5 py-3">
-          <BaseButton variant="outline" size="sm" @click="emit('toggleSelectAll')">
-            <ListChecks class="size-4" aria-hidden="true" />
-            {{ allSelected ? 'Desmarcar todos' : 'Selecionar todos' }}
+        <BatchActionBar
+          v-if="selectedIds.length"
+          :count="selectedIds.length"
+          :disabled="processing"
+          select-all-label="Selecionar todas as transações da fatura"
+          @select-all="selectAll"
+          @clear="selectedIds = []"
+        >
+          <BaseButton variant="outline" size="sm" :disabled="processing" @click="emit('editSelected')">
+            <Pencil class="size-4" aria-hidden="true" />
+            Editar
           </BaseButton>
-
-          <div
-            v-if="selectedCount > 0"
-            class="flex flex-1 flex-wrap items-center justify-end gap-2"
-            role="region"
-            aria-label="Ações para as transações selecionadas"
-          >
-            <span class="text-sm font-medium" role="status" aria-live="polite">
-              {{ selectedCount }} {{ selectedCount === 1 ? 'selecionada' : 'selecionadas' }}
-            </span>
-            <BaseButton variant="outline" size="sm" :disabled="processing" @click="emit('editSelected')">
-              <Pencil class="size-4" aria-hidden="true" />
-              Editar
-            </BaseButton>
-            <BaseButton variant="danger" size="sm" :disabled="processing" @click="emit('removeSelected')">
-              <Trash2 class="size-4" aria-hidden="true" />
-              Remover
-            </BaseButton>
-          </div>
-        </div>
+          <BaseButton variant="danger" size="sm" :disabled="processing" @click="emit('removeSelected')">
+            <Trash2 class="size-4" aria-hidden="true" />
+            Remover
+          </BaseButton>
+        </BatchActionBar>
 
         <div class="max-h-[28rem] overflow-auto">
           <table class="w-full text-sm">
@@ -215,9 +210,6 @@ const categorySummary = computed(() => {
             </caption>
             <thead class="bg-card sticky top-0 z-10">
               <tr class="text-muted-foreground border-border border-b text-left">
-                <th scope="col" class="w-10 py-3 pr-0 pl-5 font-medium">
-                  <span class="sr-only">Selecionar</span>
-                </th>
                 <th scope="col" class="px-5 py-3 font-medium">Descrição</th>
                 <th scope="col" class="hidden px-5 py-3 font-medium sm:table-cell">Categoria</th>
                 <th scope="col" class="hidden px-5 py-3 font-medium sm:table-cell">Tipo</th>
@@ -233,17 +225,9 @@ const categorySummary = computed(() => {
                 v-for="transaction in filteredTransactions"
                 :key="transaction.id"
                 class="border-border hover:bg-success/10 border-b transition-colors last:border-0"
-                :class="isSelected(transaction.id) && 'bg-success/10'"
+                :class="rowClass(transaction)"
+                v-bind="rowAttrs(transaction)"
               >
-                <td class="py-3 pr-0 pl-5">
-                  <input
-                    type="checkbox"
-                    class="accent-primary size-4 cursor-pointer"
-                    :checked="isSelected(transaction.id)"
-                    :aria-label="`Selecionar ${transaction.description}, ${formatCurrency(transaction.amount)}, ${formatDate(transaction.date)}`"
-                    @change="emit('toggleSelection', transaction.id)"
-                  />
-                </td>
                 <td class="px-5 py-3">
                   <div class="flex items-center gap-2">
                     <span class="font-medium">{{ transaction.description }}</span>

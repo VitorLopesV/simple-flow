@@ -7,6 +7,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BasePagination from '@/components/common/BasePagination.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import { useRowSelection } from '@/composables/useRowSelection'
 import { useCategoryStore } from '@/stores/categoryStore'
 import { useCreditCardStore } from '@/stores/creditCardStore'
 import type { Movement } from '@/types/category'
@@ -114,48 +115,7 @@ function isSelectable(transaction: Transaction): boolean {
   return props.selectable && canEdit(transaction)
 }
 
-function isSelected(transaction: Transaction): boolean {
-  return selectedIds.value.includes(transaction.id)
-}
-
-function toggleSelected(transaction: Transaction): void {
-  if (!isSelectable(transaction)) return
-  selectedIds.value = isSelected(transaction)
-    ? selectedIds.value.filter((id) => id !== transaction.id)
-    : [...selectedIds.value, transaction.id]
-}
-
-/** Clicar num botão da linha (situação, editar, excluir) não deve alternar a seleção. */
-function onRowClick(event: MouseEvent, transaction: Transaction): void {
-  if ((event.target as HTMLElement).closest('button, a, input')) return
-  toggleSelected(transaction)
-}
-
-/** Teclado: Enter/Espaço na própria linha (não nos botões internos) alterna a seleção. */
-function onRowKeydown(event: KeyboardEvent, transaction: Transaction): void {
-  if (event.target !== event.currentTarget) return
-  if (event.key !== 'Enter' && event.key !== ' ') return
-  event.preventDefault()
-  toggleSelected(transaction)
-}
-
-/** Atributos de seleção da linha/card: foco por teclado, estado e clique. */
-function rowSelection(transaction: Transaction) {
-  if (!isSelectable(transaction)) return {}
-  return {
-    tabindex: 0,
-    'aria-selected': isSelected(transaction),
-    onClick: (event: MouseEvent) => onRowClick(event, transaction),
-    onKeydown: (event: KeyboardEvent) => onRowKeydown(event, transaction),
-  }
-}
-
-function rowClass(transaction: Transaction): string {
-  return [
-    isSelectable(transaction) ? 'cursor-pointer focus-visible:outline-ring' : '',
-    isSelected(transaction) ? 'bg-success/20 outline-success outline-2 -outline-offset-2' : '',
-  ].join(' ')
-}
+const { rowAttrs: rowSelection, rowClass } = useRowSelection<Transaction>(selectedIds, isSelectable)
 </script>
 
 <template>
