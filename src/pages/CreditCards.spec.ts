@@ -149,62 +149,99 @@ describe('seleção múltipla na fatura', () => {
   const updateBatch = vi.mocked(creditCardService.updateTransactionsBatch)
   const removeBatch = vi.mocked(creditCardService.removeTransactionsBatch)
 
-  const checkboxes = (screen: VueWrapper) => screen.findAll('tbody input[type="checkbox"]')
+  const rows = (screen: VueWrapper) => screen.findAll('tbody tr')
   const button = (screen: VueWrapper, text: string) =>
     screen.findAll('button').find((item) => item.text() === text)
+  const selectAll = (screen: VueWrapper) => screen.get('[data-testid="batch-select-all"]').trigger('click')
 
   beforeEach(() => {
     updateBatch.mockResolvedValue([])
     removeBatch.mockResolvedValue(undefined)
   })
 
-  it('cada transação tem um checkbox com aria-label descrevendo a transação', async () => {
+  it('não usa checkboxes nem o botão "Selecionar todos" no cabeçalho', async () => {
     const screen = await mountComponent()
 
-    const labels = checkboxes(screen).map((item) => item.attributes('aria-label'))
-
-    expect(labels).toHaveLength(2)
-    expect(labels[0]).toContain('Compra a1')
-    expect(labels[0]).toContain('R$')
+    expect(screen.find('input[type="checkbox"]').exists()).toBe(false)
+    expect(button(screen, 'Selecionar todos')).toBeUndefined()
   })
 
-  it('a barra de ações só aparece com ao menos uma transação marcada', async () => {
+  it('a linha é focável e expõe aria-selected', async () => {
+    const screen = await mountComponent()
+
+    expect(rows(screen)[0]!.attributes('tabindex')).toBe('0')
+    expect(rows(screen)[0]!.attributes('aria-selected')).toBe('false')
+  })
+
+  it('clicar na linha seleciona (com destaque) e clicar de novo desmarca', async () => {
+    const screen = await mountComponent()
+
+    await rows(screen)[0]!.trigger('click')
+    expect(rows(screen)[0]!.attributes('aria-selected')).toBe('true')
+    expect(rows(screen)[0]!.classes()).toContain('bg-success/20')
+    expect(screen.get('[role="region"]').text()).toContain('1 selecionada')
+
+    await rows(screen)[0]!.trigger('click')
+    expect(screen.find('[role="region"]').exists()).toBe(false)
+  })
+
+  it('Enter e Espaço na linha alternam a seleção', async () => {
+    const screen = await mountComponent()
+
+    await rows(screen)[0]!.trigger('keydown', { key: 'Enter' })
+    await rows(screen)[1]!.trigger('keydown', { key: ' ' })
+
+    expect(screen.get('[role="region"]').text()).toContain('2 selecionada(s)')
+  })
+
+  it('clicar nos botões de editar/excluir da linha não altera a seleção', async () => {
+    const screen = await mountComponent()
+
+    await rows(screen)[0]!.get('button[aria-label="Editar Compra a1"]').trigger('click')
+
+    expect(screen.find('[role="region"]').exists()).toBe(false)
+  })
+
+  it('a barra "Ações em lote" só aparece com ao menos uma transação marcada', async () => {
     const screen = await mountComponent()
     expect(screen.find('[role="region"]').exists()).toBe(false)
 
-    await checkboxes(screen)[0]!.setValue(true)
+    await rows(screen)[0]!.trigger('click')
 
-    const bar = screen.find('[role="region"]')
+    const bar = screen.get('[role="region"]')
+    expect(bar.attributes('aria-label')).toBe('Ações em lote')
     expect(bar.text()).toContain('1 selecionada')
     expect(button(screen, 'Editar')).toBeDefined()
     expect(button(screen, 'Remover')).toBeDefined()
   })
 
-  it('Selecionar todos marca tudo e vira Desmarcar todos', async () => {
+  it('Selecionar todas marca tudo e Limpar desmarca', async () => {
     const screen = await mountComponent()
+    await rows(screen)[0]!.trigger('click')
 
-    await button(screen, 'Selecionar todos')!.trigger('click')
+    await selectAll(screen)
+    expect(rows(screen).every((row) => row.attributes('aria-selected') === 'true')).toBe(true)
+    expect(screen.get('[role="region"]').text()).toContain('2 selecionada(s)')
 
-    expect(checkboxes(screen).every((item) => (item.element as HTMLInputElement).checked)).toBe(true)
-    expect(screen.find('[role="region"]').text()).toContain('2 selecionadas')
-
-    await button(screen, 'Desmarcar todos')!.trigger('click')
-    expect(checkboxes(screen).some((item) => (item.element as HTMLInputElement).checked)).toBe(false)
+    await button(screen, 'Limpar')!.trigger('click')
+    expect(screen.find('[role="region"]').exists()).toBe(false)
   })
 
-  it('Selecionar todos respeita o filtro em exibição', async () => {
+  it('Selecionar todas respeita o filtro em exibição', async () => {
     const screen = await mountComponent()
     useCreditCardStore().filterByType('LAZER')
     await flushPromises()
+    await rows(screen)[0]!.trigger('click')
 
-    await button(screen, 'Selecionar todos')!.trigger('click')
+    await selectAll(screen)
 
-    expect(screen.find('[role="region"]').text()).toContain('1 selecionada')
+    expect(screen.get('[role="region"]').text()).toContain('1 selecionada')
   })
 
   it('trocar de cartão limpa a seleção', async () => {
     const screen = await mountComponent()
-    await button(screen, 'Selecionar todos')!.trigger('click')
+    await rows(screen)[0]!.trigger('click')
+    await selectAll(screen)
 
     useCreditCardStore().select('B')
     await flushPromises()
@@ -214,7 +251,8 @@ describe('seleção múltipla na fatura', () => {
 
   it('Remover pede uma única confirmação com a quantidade e remove tudo numa chamada', async () => {
     const screen = await mountComponent()
-    await button(screen, 'Selecionar todos')!.trigger('click')
+    await rows(screen)[0]!.trigger('click')
+    await selectAll(screen)
 
     await button(screen, 'Remover')!.trigger('click')
     expect(screen.text()).toContain('Excluir 2 transações')
@@ -229,7 +267,8 @@ describe('seleção múltipla na fatura', () => {
   it('Remover com meses seguintes alterados (409) pede confirmação e reenvia com confirm', async () => {
     removeBatch.mockRejectedValueOnce(new EditedMonthsError(['2026-11']))
     const screen = await mountComponent()
-    await button(screen, 'Selecionar todos')!.trigger('click')
+    await rows(screen)[0]!.trigger('click')
+    await selectAll(screen)
     await button(screen, 'Remover')!.trigger('click')
     await button(screen, 'Excluir')!.trigger('click')
     await flushPromises()
@@ -246,7 +285,7 @@ describe('seleção múltipla na fatura', () => {
 
   it('Editar abre o formulário e envia só o que foi escolhido', async () => {
     const screen = await mountComponent()
-    await checkboxes(screen)[0]!.setValue(true)
+    await rows(screen)[0]!.trigger('click')
     await button(screen, 'Editar')!.trigger('click')
 
     const select = screen.findAll('select').find((item) => item.text().includes('Manter o tipo atual'))!
@@ -260,12 +299,13 @@ describe('seleção múltipla na fatura', () => {
   it('falha no lote mostra o erro e mantém a seleção', async () => {
     removeBatch.mockRejectedValueOnce(new Error('Falha no lote'))
     const screen = await mountComponent()
-    await button(screen, 'Selecionar todos')!.trigger('click')
+    await rows(screen)[0]!.trigger('click')
+    await selectAll(screen)
     await button(screen, 'Remover')!.trigger('click')
     await button(screen, 'Excluir')!.trigger('click')
     await flushPromises()
 
     expect(useCreditCardStore().error).toBe('Falha no lote')
-    expect(screen.find('[role="region"]').text()).toContain('2 selecionadas')
+    expect(screen.find('[role="region"]').text()).toContain('2 selecionada(s)')
   })
 })
