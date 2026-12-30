@@ -4,6 +4,7 @@ import type { Component } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import BaseButton from '@/components/common/BaseButton.vue'
+import UserMenu from '@/components/features/UserMenu.vue'
 import cardsIcon from '@/img/cards_pane_icon.svg'
 import dashboardIcon from '@/img/dashboard_pane_icon.svg'
 import inflowIcon from '@/img/financial_inflow_pane_icon.svg'
@@ -99,7 +100,7 @@ const groups: MenuGroup[] = [
       </BaseButton>
     </div>
 
-    <nav class="flex flex-1 flex-col gap-(--sidebar-nav-gap) overflow-y-auto px-4 pb-4" aria-label="Navegação principal">
+    <nav class="flex flex-1 flex-col gap-(--sidebar-nav-gap) overflow-y-auto px-4 pb-4 short:gap-4 short:pb-1" aria-label="Navegação principal">
       <section v-for="group in groups" :key="group.id" :aria-labelledby="group.title ? `menu-group-${group.id}` : undefined">
         <h2
           v-if="group.title"
@@ -151,8 +152,9 @@ const groups: MenuGroup[] = [
       </section>
     </nav>
 
-    <div class="p-4">
-      <p class="text-muted-foreground text-center text-xs">Versão atual: 0.2.6</p>
+    <!-- Fora do <nav> que rola: o perfil fica sempre visível, mesmo em telas baixas (onde o rodapé encolhe para os itens caberem sem rolagem). -->
+    <div class="px-4 pt-2 pb-4 short:pt-1 short:pb-2">
+      <UserMenu />
     </div>
   </aside>
 </template>

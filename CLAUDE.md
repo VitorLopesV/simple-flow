@@ -79,7 +79,7 @@ Ao adicionar um recurso novo, crie o arquivo correspondente em cada camada (`typ
 
 - Token JWT (access + refresh) persistido em **`localStorage`** (`simpleflow.accessToken`, `simpleflow.refreshToken`, `simpleflow.user`) — não em cookies. A chave antiga `simpleflow.usuario` (usuário no formato da API) só é lida para migrar sessões abertas antes da troca de nomes. Trade-off consciente (simplicidade vs. exposição a XSS), não é bug.
 - Fluxo: `Login.vue` → `authService.login` → `authStore.setSession` → guard de rota libera `/app/*`.
-- Logout: `authStore.clearSession()` (limpa localStorage) + `router.push({ name: 'login' })`, feito pelo item "Sair" do menu do usuário (`UserMenu.vue`, no `AppHeader`), que também abre o `ProfileModal.vue` em "Meu perfil".
+- Logout: `authStore.clearSession()` (limpa localStorage) + `router.push({ name: 'login' })`, feito pelo item "Sair" do menu do usuário (`UserMenu.vue`, no rodapé da `AppSidebar`), que também abre o `ProfileModal.vue` em "Meu perfil".
 
 ## Estilização e tema
 

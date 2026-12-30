@@ -158,8 +158,8 @@
     cursor: not-allowed;
   }
 
-  canvas,
-  svg {
+  /* `svg` fica de fora: os ícones herdam o cursor do botão ou link em que estão. */
+  canvas {
     cursor: default;
   }
 }

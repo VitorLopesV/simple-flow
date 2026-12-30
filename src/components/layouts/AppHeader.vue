@@ -4,7 +4,6 @@ import { onMounted } from 'vue'
 
 import BaseButton from '@/components/common/BaseButton.vue'
 import NotificationMenu from '@/components/features/NotificationMenu.vue'
-import UserMenu from '@/components/features/UserMenu.vue'
 import { useNotificationStore } from '@/stores/notificationStore'
 
 const emit = defineEmits<{ openMenu: [] }>()
@@ -40,7 +39,6 @@ onMounted(() => notificationStore.load())
         @seen="notificationStore.markSeen"
         @retry="notificationStore.load()"
       />
-      <UserMenu />
     </div>
   </header>
 </template>
