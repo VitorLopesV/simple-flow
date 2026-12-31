@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { LogOut, UserRound } from '@lucide/vue'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { LogOut, Settings, UserRound } from '@lucide/vue'
+import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import BaseButton from '@/components/common/BaseButton.vue'
 import ProfileModal from '@/components/features/ProfileModal.vue'
+import SettingsModal from '@/components/features/SettingsModal.vue'
 import UserAvatar from '@/components/features/UserAvatar.vue'
 import { notify } from '@/composables/useNotify'
 import { useAuthStore } from '@/stores/authStore'
@@ -18,8 +19,10 @@ const notificationStore = useNotificationStore()
 const homeStore = useHomeStore()
 
 const root = ref<HTMLElement | null>(null)
+const trigger = ref<InstanceType<typeof BaseButton> | null>(null)
 const menuOpen = ref(false)
 const profileOpen = ref(false)
+const settingsOpen = ref(false)
 
 const displayName = computed(() => userDisplayName(authStore.user))
 /** Inclui o nome visível no rótulo, para quem usa comando de voz ou leitor de tela. */
@@ -42,7 +45,7 @@ function removeListeners(): void {
   document.removeEventListener('mousedown', closeOnClickOutside)
 }
 
-// Só escuta enquanto o menu está aberto (o modal de perfil trata o próprio Esc).
+// Só escuta enquanto o menu está aberto (os modais tratam o próprio Esc).
 watch(menuOpen, (open) => {
   removeListeners()
   if (!open) return
@@ -57,9 +60,22 @@ function closeOnFocusOut(event: FocusEvent): void {
   if (next && !(event.currentTarget as HTMLElement).contains(next)) menuOpen.value = false
 }
 
-function openProfile(): void {
+/**
+ * O item clicado some junto com o menu, então o foco volta antes para o botão do menu:
+ * é para lá que o modal o devolve ao fechar.
+ */
+function openModal(modalOpen: Ref<boolean>): void {
+  ;(trigger.value?.$el as HTMLElement | undefined)?.focus()
   menuOpen.value = false
-  profileOpen.value = true
+  modalOpen.value = true
+}
+
+function openProfile(): void {
+  openModal(profileOpen)
+}
+
+function openSettings(): void {
+  openModal(settingsOpen)
 }
 
 async function logOut(): Promise<void> {
@@ -76,6 +92,7 @@ async function logOut(): Promise<void> {
 <template>
   <div ref="root" class="relative flex items-center gap-1" @focusout="closeOnFocusOut">
     <BaseButton
+      ref="trigger"
       variant="ghost"
       class="min-w-0 flex-1 !h-auto !gap-3 !px-2 !py-1.5 short:!py-1 !text-[#D1D1D1] hover:!bg-success/25 focus-visible:!bg-success/25"
       :class="menuOpen && '!bg-success/25'"
@@ -90,7 +107,7 @@ async function logOut(): Promise<void> {
       </span>
     </BaseButton>
 
-    <!-- Atalho para sair sem abrir o menu. -->
+    <!-- Único ponto de saída da conta: não se repete dentro do menu. -->
     <BaseButton
       variant="ghost"
       size="icon"
@@ -115,20 +132,14 @@ async function logOut(): Promise<void> {
           <UserRound class="size-4" aria-hidden="true" />
           Meu perfil
         </BaseButton>
-        <BaseButton
-          variant="outline"
-          size="sm"
-          full-width
-          role="menuitem"
-          class="!text-danger hover:!bg-danger/25"
-          @click="logOut"
-        >
-          <LogOut class="size-4" aria-hidden="true" />
-          Sair
+        <BaseButton variant="outline" size="sm" full-width role="menuitem" @click="openSettings">
+          <Settings class="size-4" aria-hidden="true" />
+          Configurações
         </BaseButton>
       </div>
     </div>
 
     <ProfileModal v-model:open="profileOpen" />
+    <SettingsModal v-model:open="settingsOpen" />
   </div>
 </template>
