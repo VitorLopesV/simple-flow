@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ArrowDownCircle, CircleCheck, Clock, Plus, X } from '@lucide/vue'
+import { ArrowDownCircle, CircleCheck, Clock, Plus } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import BatchActionBar from '@/components/features/BatchActionBar.vue'
 import CategoryFilter from '@/components/features/CategoryFilter.vue'
 import EditedMonthsDialog from '@/components/features/EditedMonthsDialog.vue'
 import MonthPicker from '@/components/features/MonthPicker.vue'
@@ -297,61 +298,39 @@ async function toggleStatus(expense: Expense): Promise<void> {
         />
       </div>
 
-      <div
+      <BatchActionBar
         v-if="selectedIds.length"
-        class="border-border bg-muted/30 flex shrink-0 flex-wrap items-center gap-2 border-b px-5 py-3"
-        role="region"
-        aria-label="Ações em lote"
-        data-testid="batch-bar"
+        :count="selectedIds.length"
+        :disabled="expenseStore.saving"
+        select-all-label="Selecionar todas as saídas da página"
+        @select-all="selectAll"
+        @clear="selectedIds = []"
       >
-        <p class="text-sm font-medium" aria-live="polite">{{ selectedIds.length }} selecionada(s)</p>
-        <div class="ml-auto flex flex-wrap gap-2">
-          <BaseButton
-            v-if="batchStatus === 'PENDENTE'"
-            variant="success"
-            size="sm"
-            :loading="expenseStore.saving"
-            aria-label="Marcar saídas selecionadas como pagas"
-            data-testid="batch-paid"
-            @click="applyBatchStatus('PAGO')"
-          >
-            <CircleCheck class="size-4" aria-hidden="true" />
-            Marcar como pago
-          </BaseButton>
-          <BaseButton
-            v-if="batchStatus === 'PAGO'"
-            variant="warning"
-            size="sm"
-            :loading="expenseStore.saving"
-            aria-label="Marcar saídas selecionadas como pendentes"
-            data-testid="batch-pending"
-            @click="applyBatchStatus('PENDENTE')"
-          >
-            <Clock class="size-4" aria-hidden="true" />
-            Marcar como pendente
-          </BaseButton>
-          <BaseButton
-            variant="ghost"
-            size="sm"
-            :disabled="expenseStore.saving"
-            aria-label="Selecionar todas as saídas da página"
-            data-testid="batch-select-all"
-            @click="selectAll"
-          >
-            Selecionar todas
-          </BaseButton>
-          <BaseButton
-            variant="ghost"
-            size="sm"
-            :disabled="expenseStore.saving"
-            aria-label="Limpar seleção"
-            @click="selectedIds = []"
-          >
-            <X class="size-4" aria-hidden="true" />
-            Limpar
-          </BaseButton>
-        </div>
-      </div>
+        <BaseButton
+          v-if="batchStatus === 'PENDENTE'"
+          variant="success"
+          size="sm"
+          :loading="expenseStore.saving"
+          aria-label="Marcar saídas selecionadas como pagas"
+          data-testid="batch-paid"
+          @click="applyBatchStatus('PAGO')"
+        >
+          <CircleCheck class="size-4" aria-hidden="true" />
+          Marcar como pago
+        </BaseButton>
+        <BaseButton
+          v-if="batchStatus === 'PAGO'"
+          variant="warning"
+          size="sm"
+          :loading="expenseStore.saving"
+          aria-label="Marcar saídas selecionadas como pendentes"
+          data-testid="batch-pending"
+          @click="applyBatchStatus('PENDENTE')"
+        >
+          <Clock class="size-4" aria-hidden="true" />
+          Marcar como pendente
+        </BaseButton>
+      </BatchActionBar>
 
       <TransactionList
         v-model:selected-ids="selectedIds"

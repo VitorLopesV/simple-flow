@@ -78,10 +78,10 @@ const groups: MenuGroup[] = [
     :aria-hidden="!open ? 'true' : undefined"
   >
     <div class="relative flex items-center px-(--sidebar-pad-x) pt-(--sidebar-logo-pt) pb-(--sidebar-logo-pb)">
-      <!-- Logo (favicon) alinhada à esquerda, onde começam os botões do menu, com o nome ao lado, formando um único botão. Hover/foco dão zoom e brilho verde no conjunto; o clique "afunda" ambos. Zoom só sem prefers-reduced-motion. -->
+      <!-- Logo (favicon) alinhada à esquerda, onde começam os botões do menu, com o nome ao lado, formando um único botão. Hover/foco dão só um zoom discreto no conjunto, sem brilho (o foco soma o anel); o clique "afunda" ambos. Zoom só sem prefers-reduced-motion. -->
       <RouterLink
         :to="{ name: 'home' }"
-        class="focus-visible:ring-success/50 flex cursor-pointer items-center gap-(--sidebar-gap) rounded-lg outline-none transition duration-200 hover:drop-shadow-[0_0_10px_var(--success)] focus-visible:ring-2 focus-visible:drop-shadow-[0_0_10px_var(--success)] motion-safe:hover:scale-105 motion-safe:focus-visible:scale-105 motion-safe:active:scale-95"
+        class="focus-visible:ring-success/50 flex cursor-pointer items-center gap-(--sidebar-gap) rounded-lg outline-none transition duration-200 focus-visible:ring-2 motion-safe:hover:scale-102 motion-safe:focus-visible:scale-102 motion-safe:active:scale-95"
         @click="emit('close')"
       >
         <img :src="simpleFlowLogo" alt="" class="block size-(--sidebar-logo) shrink-0" />
@@ -118,7 +118,7 @@ const groups: MenuGroup[] = [
               :class="
                 item.locked
                   ? 'text-muted-foreground cursor-not-allowed select-none'
-                  : 'text-[#D1D1D1] [&.router-link-active]:text-[#212121] [&:not(.router-link-active)]:hover:bg-success/25 [&:not(.router-link-active)]:focus-visible:bg-success/25 motion-safe:hover:scale-105 motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:scale-105 motion-safe:focus-visible:-translate-y-0.5 motion-safe:active:scale-100 motion-safe:active:translate-y-0'
+                  : 'text-[#D1D1D1] [&.router-link-active]:text-[#212121] [&:not(.router-link-active)]:hover:bg-success/25 [&:not(.router-link-active)]:focus-visible:bg-success/25 motion-safe:hover:scale-102 motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:scale-102 motion-safe:focus-visible:-translate-y-0.5 motion-safe:active:scale-100 motion-safe:active:translate-y-0'
               "
             >
               <span

@@ -208,7 +208,12 @@ async function confirmDeleteDebit(): Promise<void> {
 // ---------------------------------------------------------------- lote (seleção múltipla)
 
 const selectedCount = computed(() => creditCardStore.selectedTransactions.length)
-const selectedIds = computed(() => creditCardStore.selectedTransactions.map((item) => item.id))
+const selectedIds = computed({
+  get: () => creditCardStore.selectedTransactions.map((item) => item.id),
+  set: (ids: string[]) => {
+    creditCardStore.selectedIds = ids
+  },
+})
 const countLabel = (count: number) => `${count} ${count === 1 ? 'transação' : 'transações'}`
 
 const batchRemoveMessage = computed(() => {
@@ -388,8 +393,7 @@ async function confirmBatchRemove(): Promise<void> {
         :type="creditCardStore.type"
         :search="creditCardStore.search"
         :has-active-filter="creditCardStore.hasActiveFilter"
-        :selected-ids="selectedIds"
-        :all-selected="creditCardStore.allSelected"
+        v-model:selected-ids="selectedIds"
         @pay="askPaymentConfirmation"
         @new-debit="openNewDebit"
         @edit-debit="openEditDebit"
@@ -398,8 +402,6 @@ async function confirmBatchRemove(): Promise<void> {
         @update:type="creditCardStore.filterByType($event as ExpenseType | null)"
         @update:search="creditCardStore.setSearch($event)"
         @clear="creditCardStore.clearFilters()"
-        @toggle-selection="creditCardStore.toggleSelection($event)"
-        @toggle-select-all="creditCardStore.toggleSelectAll()"
         @edit-selected="openBatchEdit"
         @remove-selected="askBatchRemove"
       />
