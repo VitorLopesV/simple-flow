@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import IncomeExpenseChart from '@/components/features/IncomeExpenseChart.vue'
 import StatisticsChart from '@/components/features/StatisticsChart.vue'
+import { useTheme } from '@/composables/useTheme'
 import { dashboardService } from '@/services/dashboardService'
 import { expenseService } from '@/services/expenseService'
 import type { DashboardSummary } from '@/types/dashboard'
@@ -66,6 +67,7 @@ beforeEach(() => {
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
+  useTheme().setTheme('dark')
   vi.clearAllMocks()
 })
 
@@ -86,6 +88,17 @@ describe('IncomeExpenseChart', () => {
     // A fatura já está somada nas saídas: é subtraída para não aparecer duas vezes.
     expect(series[1].data).toEqual([0, 0, 0, 50, 300, 750])
     expect(series[2].data).toEqual([0, 0, 0, 0, 100, 450])
+  })
+
+  it('troca as cores das séries com o tema, sem recarregar', async () => {
+    const screen = await mountChart(summary())
+    const colors = () => barSeries(screen).map((item: { color: string }) => item.color)
+    expect(colors()).toEqual(['#10b981', '#f43f5e', '#f59e0b'])
+
+    useTheme().setTheme('light')
+    await flushPromises()
+
+    expect(colors()).toEqual(['#059669', '#e11d48', '#d97706'])
   })
 
   it('trata backend sem invoiceSeries como sem cartão', async () => {

@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Toaster } from 'vue-sonner'
 
+import { useTheme } from '@/composables/useTheme'
 import { useCategoryStore } from '@/stores/categoryStore'
 import { usePeriodStore } from '@/stores/periodStore'
 import { fromReferenceMonth } from '@/utils/dateFormatter'
@@ -12,6 +13,7 @@ import AppSidebar from './AppSidebar.vue'
 const route = useRoute()
 const categoryStore = useCategoryStore()
 const periodStore = usePeriodStore()
+const { theme } = useTheme()
 
 const menuOpen = ref(false)
 
@@ -71,6 +73,6 @@ watch(() => route.fullPath, () => (menuOpen.value = false))
       </main>
     </div>
 
-    <Toaster theme="dark" position="top-right" rich-colors close-button />
+    <Toaster :theme="theme" position="top-right" rich-colors close-button />
   </div>
 </template>

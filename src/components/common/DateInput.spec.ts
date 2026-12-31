@@ -42,7 +42,7 @@ function calendarCells(wrapper: VueWrapper) {
 /** Célula do dia informado dentro do mês exibido (ignora os dias que sobram de outros meses). */
 function dayCell(wrapper: VueWrapper, day: number) {
   const cells = calendarCells(wrapper).filter(
-    (cell) => cell.text() === String(day) && !cell.classes('text-muted-foreground/40'),
+    (cell) => cell.text() === String(day) && !cell.classes('text-muted-foreground'),
   )
   expect(cells).toHaveLength(1)
   return cells[0]!

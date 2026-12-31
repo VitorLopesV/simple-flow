@@ -3,7 +3,9 @@ import { CreditCard, TrendingUp, Wallet } from '@lucide/vue'
 import { Toaster } from 'vue-sonner'
 
 import AuthBrand from '@/components/features/AuthBrand.vue'
+import { useTheme } from '@/composables/useTheme'
 
+const { theme } = useTheme()
 
 const HIGHLIGHTS = [
   { icon: Wallet, text: 'Saiba quanto sobra do seu mês, sem planilhas' },
@@ -70,6 +72,6 @@ const HIGHLIGHTS = [
       </RouterView>
     </main>
 
-    <Toaster theme="dark" position="top-right" rich-colors close-button />
+    <Toaster :theme="theme" position="top-right" rich-colors close-button />
   </div>
 </template>

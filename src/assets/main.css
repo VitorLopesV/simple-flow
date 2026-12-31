@@ -6,7 +6,10 @@
 /*
  * Design tokens semânticos (padrão shadcn): os componentes usam apenas
  * `bg-card`, `text-muted`, `border-border`... e nunca cores cruas, o que
- * mantém a paleta em um único lugar. O sistema tem só o tema escuro.
+ * mantém a paleta em um único lugar. O escuro é o padrão e fica em `:root`; o claro
+ * sobrescreve só as cores em `:root[data-theme='light']`. O atributo é posto no <html> por
+ * `public/theme-init.js` (primeira pintura) e `useTheme()` (trocas). Mudou um token de cor
+ * num tema, confira o outro: todo par texto/fundo mantém contraste AA (4,5:1).
  */
 :root {
   /*
@@ -51,13 +54,42 @@
   --success: oklch(0.72 0.15 155);
   --success-foreground: oklch(0.17 0.02 260);
   --success-soft: oklch(0.32 0.06 158);
-  --danger: oklch(0.68 0.17 25);
+  --danger: oklch(0.72 0.16 25);
   --danger-foreground: oklch(0.17 0.02 260);
-  --danger-soft: oklch(0.33 0.07 25);
+  --danger-soft: oklch(0.3 0.065 25);
   --warning: oklch(0.78 0.14 75);
   --warning-soft: oklch(0.34 0.06 78);
   --info: oklch(0.7 0.12 235);
   --overlay: oklch(0.13 0.02 260 / 0.6);
+  /* Sobre uma cor escolhida pelo usuário (ex.: a do cartão), que é a mesma nos dois temas. */
+  --on-accent: oklch(1 0 0);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --background: oklch(0.975 0.004 250);
+  --foreground: oklch(0.21 0.03 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.03 260);
+  --muted: oklch(0.95 0.006 250);
+  --muted-foreground: oklch(0.47 0.025 260);
+  --border: oklch(0.88 0.01 255);
+  --input: oklch(0.8 0.015 255);
+  --ring: oklch(0.55 0.17 258);
+  --primary: oklch(0.5 0.18 260);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.93 0.01 255);
+  --secondary-foreground: oklch(0.28 0.03 260);
+  --success: oklch(0.46 0.12 155);
+  --success-foreground: oklch(0.99 0 0);
+  --success-soft: oklch(0.95 0.04 155);
+  --danger: oklch(0.51 0.19 27);
+  --danger-foreground: oklch(0.99 0 0);
+  --danger-soft: oklch(0.95 0.03 25);
+  --warning: oklch(0.47 0.1 70);
+  --warning-soft: oklch(0.95 0.05 85);
+  --info: oklch(0.5 0.12 235);
+  --overlay: oklch(0.21 0.03 260 / 0.45);
 }
 
 @theme inline {
@@ -84,6 +116,7 @@
   --color-warning-soft: var(--warning-soft);
   --color-info: var(--info);
   --color-overlay: var(--overlay);
+  --color-on-accent: var(--on-accent);
 
   --font-sans:
     'Montserrat', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,

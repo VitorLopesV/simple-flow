@@ -94,7 +94,7 @@ async function logOut(): Promise<void> {
     <BaseButton
       ref="trigger"
       variant="ghost"
-      class="min-w-0 flex-1 !h-auto !gap-3 !px-2 !py-1.5 short:!py-1 !text-[#D1D1D1] hover:!bg-success/25 focus-visible:!bg-success/25"
+      class="min-w-0 flex-1 !h-auto !gap-3 !px-2 !py-1.5 short:!py-1 !text-foreground/85 hover:!bg-success/25 focus-visible:!bg-success/25"
       :class="menuOpen && '!bg-success/25'"
       :aria-label="triggerLabel"
       aria-haspopup="menu"

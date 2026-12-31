@@ -39,8 +39,8 @@ const PAGE_SIZE = 100
 type RGB = [number, number, number]
 
 /*
- * Paleta do relatório: tema claro, para imprimir. O PDF não lê as variáveis CSS do app
- * (o tema do sistema é escuro), então as cores ficam fixas aqui.
+ * Paleta do relatório: sempre clara, para imprimir, qualquer que seja o tema do app. O PDF não
+ * lê as variáveis CSS, então as cores ficam fixas aqui.
  */
 const INK: RGB = [30, 41, 59]
 const MUTED: RGB = [100, 116, 139]

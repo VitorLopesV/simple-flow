@@ -4,14 +4,23 @@ import { computed, nextTick, ref, watch } from 'vue'
 
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
+import BaseToggleGroup, { type ToggleOption } from '@/components/common/BaseToggleGroup.vue'
 import { useExportFolder } from '@/composables/useFolderPreference'
 import { notify } from '@/composables/useNotify'
+import { useTheme, type ThemePreference } from '@/composables/useTheme'
 import { supportsFolderAccess } from '@/utils/folderAccess'
 
 const HINT_ID = 'export-folder-hint'
 
+const THEME_OPTIONS: ToggleOption<ThemePreference>[] = [
+  { value: 'light', label: 'Claro' },
+  { value: 'dark', label: 'Escuro' },
+  { value: 'system', label: 'Sistema' },
+]
+
 const open = defineModel<boolean>('open', { default: false })
 
+const { preference, setTheme } = useTheme()
 const { folderName, load, choose, remove } = useExportFolder()
 
 const supported = supportsFolderAccess()
@@ -57,6 +66,19 @@ async function removeFolder(): Promise<void> {
 
 <template>
   <BaseModal v-model:open="open" title="Configurações" description="Preferências deste aparelho.">
+    <section aria-labelledby="theme-title" class="mb-6 flex flex-col gap-3">
+      <h3 id="theme-title" class="text-sm font-medium">Tema</h3>
+      <BaseToggleGroup
+        :model-value="preference"
+        :options="THEME_OPTIONS"
+        label="Tema"
+        size="lg"
+        data-testid="theme-toggle"
+        @update:model-value="setTheme"
+      />
+      <p class="text-muted-foreground text-xs">Em "Sistema", o app acompanha o tema do aparelho.</p>
+    </section>
+
     <section aria-labelledby="export-folder-title" class="flex flex-col gap-3">
       <h3 id="export-folder-title" class="text-sm font-medium">Pasta dos arquivos exportados</h3>
 

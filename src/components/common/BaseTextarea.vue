@@ -31,7 +31,7 @@ const id = useId()
       :class="
         cn(
           'bg-card border-input w-full resize-y rounded-lg border px-3 py-2 text-sm transition-colors',
-          'placeholder:text-muted-foreground/70',
+          'placeholder:text-muted-foreground',
           'focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/30',
           error && 'border-danger',
         )

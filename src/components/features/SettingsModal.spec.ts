@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 
 import SettingsModal from '@/components/features/SettingsModal.vue'
+import { useTheme } from '@/composables/useTheme'
 import { pickFolder, supportsFolderAccess } from '@/utils/folderAccess'
 import { deleteFolder, readFolder, storeFolder } from '@/utils/folderStorage'
 
@@ -43,6 +44,37 @@ afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
   document.body.innerHTML = ''
+})
+
+describe('tema', () => {
+  const themeButtons = (screen: VueWrapper) => screen.get('[data-testid="theme-toggle"]').findAll('button')
+  const pressed = (screen: VueWrapper) =>
+    themeButtons(screen)
+      .filter((button) => button.attributes('aria-pressed') === 'true')
+      .map((button) => button.text())
+
+  afterEach(() => useTheme().setTheme('dark'))
+
+  it('oferece Claro, Escuro e Sistema, com Escuro marcado por padrão', async () => {
+    const screen = await openModal()
+
+    expect(themeButtons(screen).map((button) => button.text())).toEqual(['Claro', 'Escuro', 'Sistema'])
+    expect(pressed(screen)).toEqual(['Escuro'])
+  })
+
+  it.each([
+    [0, 'Claro', 'light'],
+    [2, 'Sistema', 'system'],
+  ])('o botão %i (%s) aplica e grava a escolha na hora', async (index, label, value) => {
+    const screen = await openModal()
+
+    await themeButtons(screen)[index]!.trigger('click')
+
+    expect(pressed(screen)).toEqual([label])
+    expect(useTheme().preference.value).toBe(value)
+    expect(document.documentElement.dataset.theme).toBe(useTheme().theme.value)
+    expect(localStorage.getItem('simpleflow.theme')).toBe(value)
+  })
 })
 
 describe('pasta dos arquivos exportados', () => {
@@ -151,9 +183,12 @@ describe('navegador sem suporte', () => {
     expect(pickFolder).not.toHaveBeenCalled()
   })
 
-  it('o foco entra no modal mesmo com a opção desativada', async () => {
+  it('a opção desativada continua focável, para o leitor de tela ler a explicação', async () => {
     const screen = await openModal({ supported: false })
+    const button = chooseButton(screen).element as HTMLButtonElement
 
-    expect(document.activeElement).toBe(chooseButton(screen).element)
+    button.focus()
+
+    expect(document.activeElement).toBe(button)
   })
 })

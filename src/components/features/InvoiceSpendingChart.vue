@@ -7,6 +7,7 @@ import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseToggleGroup, { type ToggleOption } from '@/components/common/BaseToggleGroup.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import StatisticsChart from '@/components/features/StatisticsChart.vue'
+import { useChartPalette } from '@/composables/useChartPalette'
 import { useCategoryStore } from '@/stores/categoryStore'
 import type { CardTransaction } from '@/types/creditCard'
 import { EXPENSE_TYPE_COLOR, EXPENSE_TYPE_LABEL, type ExpenseType } from '@/types/expense'
@@ -25,6 +26,7 @@ const props = withDefaults(
 )
 
 const categoryStore = useCategoryStore()
+const palette = useChartPalette()
 
 const VIEW_OPTIONS: ToggleOption<InvoiceSpendingView>[] = [
   { value: 'category', label: 'Categoria', title: 'Gastos por categoria' },
@@ -58,7 +60,7 @@ const slices = computed(() => {
 
 const labels = computed(() => slices.value.map((slice) => slice.label))
 const series = computed(() => [
-  { name: 'Gastos', data: slices.value.map((slice) => slice.total), color: '#6366f1' },
+  { name: 'Gastos', data: slices.value.map((slice) => slice.total), color: palette.value.neutral },
 ])
 const colors = computed(() => slices.value.map((slice) => slice.color))
 </script>

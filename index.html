@@ -5,7 +5,10 @@
     <link rel="icon" type="image/svg+xml" href="/logo_website.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Sistema de controle financeiro pessoal: entradas, saídas e cartões de crédito." />
-    <meta name="theme-color" content="#0f172a" />
+    <!-- `data-dark` e `data-light`: a cor de cada tema, lida pelo theme-init.js e pelo useTheme. -->
+    <meta name="theme-color" content="#0f172a" data-dark="#0f172a" data-light="#f5f7f9" />
+    <!-- Sem `defer`/`module` de propósito: precisa rodar antes da primeira pintura. -->
+    <script src="/theme-init.js"></script>
     <title>SimpleFlow</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
