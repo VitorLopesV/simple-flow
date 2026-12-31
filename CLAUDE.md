@@ -20,7 +20,7 @@ Ficam em **português**, e só eles:
 - **Descrições de teste** (`describe`/`it`).
 - **Contrato com a API e o banco** — ver a seção "Comunicação com backend": campos do JSON (`types/dto.ts`), parâmetros de query (`mes`, `ano`, `busca`, `competencia`...), rotas da API (`/saidas`, `/cartoes/faturas`...) e valores de enum gravados no banco (`'PENDENTE'`, `'CARTAO_CREDITO'`, `'ALIMENTACAO'`...). O tipo e a constante são em inglês (`ExpenseStatus`, `EXPENSE_STATUS_LABEL`), o valor continua o da API.
 - **URLs das telas** (`path` das rotas, como `/app/saidas`), porque aparecem para o usuário e em links salvos.
-- **Chaves já persistidas no `localStorage`** (`simpleflow.accessToken`, `fc:pasta-relatorios`...): trocar o valor apagaria dados dos usuários. A constante que guarda a chave é em inglês.
+- **Chaves já persistidas no `localStorage`** (`simpleflow.accessToken`, `simpleflow.refreshToken`...): trocar o valor apagaria dados dos usuários. A constante que guarda a chave é em inglês.
 
 Glossário do domínio, para manter os nomes consistentes: entrada → `Income`, saída → `Expense`, cartão → `CreditCard`/`card`, fatura → `Invoice`, transação do cartão → `CardTransaction`, categoria → `Category`, período → `Period` (`{ month, year }`), competência → `referenceMonth`, resumo → `Summary`, valor → `amount`, descrição → `description`, vencimento → `dueDate`, pago em → `paidAt`, observação → `notes`, recorrente → `recurring`, parcela → `installment`.
 
@@ -35,7 +35,7 @@ src/
 │   ├── features/   # componentes de domínio (CreditCardForm, TransactionForm, UserMenu...)
 │   └── layouts/    # chrome da aplicação — prefixo App* (AppLayout, AppHeader, AppSidebar)
 ├── pages/          # uma página por rota
-├── composables/    # usePreferences, useNotify — estado singleton fora do Pinia
+├── composables/    # useNotify, useFolderPreference... — estado singleton fora do Pinia
 ├── stores/         # Pinia setup stores, um por domínio + index.ts barrel
 ├── services/       # um arquivo por domínio (axios OU mock) + http.ts + mappers.ts + mock/
 ├── types/          # um arquivo por domínio + common.ts + dto.ts (formato da API) + index.ts barrel
@@ -57,7 +57,7 @@ Ao adicionar um recurso novo, crie o arquivo correspondente em cada camada (`typ
 ## Estado
 
 - **Pinia (setup store)** para estado de domínio/negócio: um store por domínio em `src/stores/`, com `loading`/`saving`/`error`, `computed` derivados, e ações assíncronas (`load`, `create`, `update`, `remove`) que chamam o `service`, capturam erro com `getErrorMessage()` e retornam `boolean` de sucesso.
-- **Composable singleton fora do Pinia** (`usePreferences`) para preferências de UI puramente locais/de dispositivo, persistidas em `localStorage`. Regra: se é dado de negócio do usuário → Pinia; se é preferência de UI/dispositivo → composable singleton.
+- **Composable singleton fora do Pinia** (`useFolderPreference`) para preferências de UI puramente locais/de dispositivo, persistidas em `localStorage` (ou no IndexedDB, quando o valor não vira texto, como o acesso a uma pasta). Regra: se é dado de negócio do usuário → Pinia; se é preferência de UI/dispositivo → composable singleton.
 - `periodStore` (mês de competência selecionado) é compartilhado entre páginas — não recriar esse estado localmente numa página nova.
 
 ## Roteamento
@@ -79,7 +79,7 @@ Ao adicionar um recurso novo, crie o arquivo correspondente em cada camada (`typ
 
 - Token JWT (access + refresh) persistido em **`localStorage`** (`simpleflow.accessToken`, `simpleflow.refreshToken`, `simpleflow.user`) — não em cookies. A chave antiga `simpleflow.usuario` (usuário no formato da API) só é lida para migrar sessões abertas antes da troca de nomes. Trade-off consciente (simplicidade vs. exposição a XSS), não é bug.
 - Fluxo: `Login.vue` → `authService.login` → `authStore.setSession` → guard de rota libera `/app/*`.
-- Logout: `authStore.clearSession()` (limpa localStorage) + `router.push({ name: 'login' })`, feito pelo item "Sair" do menu do usuário (`UserMenu.vue`, no rodapé da `AppSidebar`), que também abre o `ProfileModal.vue` em "Meu perfil".
+- Logout: `authStore.clearSession()` (limpa localStorage) + `router.push({ name: 'login' })`, feito pelo botão "Sair da conta" ao lado do nome (`UserMenu.vue`, no rodapé da `AppSidebar`). O menu do usuário abre o `ProfileModal.vue` em "Meu perfil" e o `SettingsModal.vue` em "Configurações".
 
 ## Estilização e tema
 
@@ -88,6 +88,14 @@ Ao adicionar um recurso novo, crie o arquivo correspondente em cada camada (`typ
 - Helper `cn()` próprio (não `clsx`/`tailwind-merge`) — **não faz merge de conflito de classes Tailwind**, então ao usá-lo, classes que devem sobrescrever precisam vir por último no array/args.
 - **Barra de rolagem: um único padrão global** em `main.css` (polegar fino e arredondado em `--border`, `--muted-foreground` no hover/arraste, sem trilho nem setas), via `::-webkit-scrollbar` para Chrome/Edge/Safari e `scrollbar-width`/`scrollbar-color` só como fallback do Firefox (`@supports not selector(::-webkit-scrollbar)`). Não crie classe de rolagem por componente nem defina `scrollbar-width`/`scrollbar-color` fora do fallback: no Chrome 121+ eles anulam o `::-webkit-scrollbar` e a barra padrão com setas volta. `scrollbar-gutter`, se preciso, vai na própria área que rola.
 - `Chart.js` não lê CSS custom properties — resolva as cores manualmente (paleta fixa do tema escuro) em qualquer componente de gráfico novo (ver `StatisticsChart.vue`).
+
+## Configurações e pasta dos arquivos exportados
+
+`SettingsModal.vue` (menu do usuário → "Configurações") reúne as preferências do aparelho. A pasta dos arquivos exportados usa a File System Access API, que só existe no **Chrome e Edge no computador** (`supportsFolderAccess()`); nos demais a opção aparece desativada e o arquivo é baixado.
+
+- **Pasta nova configurável** (ex.: notas fiscais): acrescente a chave em `FolderKey` (`utils/folderStorage.ts`) e crie a preferência com `createFolderPreference(chave)` (`composables/useFolderPreference.ts`). O acesso fica no IndexedDB (banco `simpleflow`), porque o `localStorage` não guarda o `FileSystemDirectoryHandle`.
+- **Exportação nova**: gere um `File` e siga a ordem de `exportData` em `Dashboard.vue`: `requestAccess()` **primeiro, logo no clique** (depois de carregar dados o navegador pode recusar o pedido de permissão), depois gerar o arquivo e, por fim, `saveExportedFile(file, access)`. Não use `doc.save()`.
+- `saveExportedFile` nunca lança por causa da pasta: em qualquer falha baixa o arquivo e devolve `folderFailed: true`, para a tela avisar. `writeNewFile` nunca sobrescreve: nome repetido ganha "(2)", "(3)"...
 
 ## Módulo Organização bloqueado
 

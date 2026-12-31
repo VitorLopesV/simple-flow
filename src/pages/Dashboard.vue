@@ -13,8 +13,9 @@ import StatisticsChart from '@/components/features/StatisticsChart.vue'
 import SummaryCard from '@/components/features/SummaryCard.vue'
 import PageLayout from '@/components/layouts/PageLayout.vue'
 import exportDataIcon from '@/img/export_data_icon.svg'
+import { useExportFolder } from '@/composables/useFolderPreference'
 import { notify } from '@/composables/useNotify'
-import { exportPdfReport } from '@/services/exportService'
+import { createPdfReport } from '@/services/exportService'
 import { getErrorMessage } from '@/services/http'
 import { useDashboardStore } from '@/stores/dashboardStore'
 import { usePeriodStore } from '@/stores/periodStore'
@@ -22,11 +23,13 @@ import { ACTIVITY_ACTION_LABEL, type RecentTransactionKind } from '@/types/dashb
 import { EXPENSE_TYPE_COLOR, EXPENSE_TYPE_LABEL } from '@/types/expense'
 import { formatCurrency } from '@/utils/currencyFormatter'
 import { formatDate, formatPeriod } from '@/utils/dateFormatter'
+import { saveExportedFile } from '@/utils/fileExport'
 import { iconMaskStyle } from '@/utils/iconMask'
 import { invoicesDetail } from '@/utils/invoicesDetail'
 
 const periodStore = usePeriodStore()
 const dashboardStore = useDashboardStore()
+const exportFolder = useExportFolder()
 
 const exporting = ref(false)
 
@@ -35,8 +38,21 @@ const exportIconStyle = iconMaskStyle(exportDataIcon)
 async function exportData(): Promise<void> {
   exporting.value = true
   try {
-    await exportPdfReport(periodStore.period)
-    notify.success('Relatório exportado', formatPeriod(periodStore.period))
+    // A permissão da pasta vem antes de tudo: depois de carregar os dados o navegador pode recusar o pedido.
+    const access = await exportFolder.requestAccess()
+    const period = periodStore.period
+    const result = await saveExportedFile(await createPdfReport(period), access)
+
+    if (result.folderName) {
+      notify.success('Relatório exportado', `${result.fileName} salvo na pasta “${result.folderName}”`)
+    } else if (result.folderFailed) {
+      notify.warning(
+        'Relatório baixado pelo navegador',
+        'Não foi possível salvar na pasta escolhida. Confira a pasta em Configurações.',
+      )
+    } else {
+      notify.success('Relatório exportado', formatPeriod(period))
+    }
   } catch (error) {
     notify.error(getErrorMessage(error, 'Não foi possível gerar o PDF do relatório.'))
   } finally {

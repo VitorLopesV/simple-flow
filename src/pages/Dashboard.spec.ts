@@ -1,12 +1,15 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from 'vue-sonner'
 
 import StatisticsChart from '@/components/features/StatisticsChart.vue'
 import Dashboard from '@/pages/Dashboard.vue'
 import { dashboardService } from '@/services/dashboardService'
+import { createPdfReport } from '@/services/exportService'
 import { expenseService } from '@/services/expenseService'
 import type { DashboardSummary } from '@/types/dashboard'
+import { saveExportedFile } from '@/utils/fileExport'
 
 vi.mock('@/services/dashboardService', () => ({
   dashboardService: { summary: vi.fn() },
@@ -15,6 +18,13 @@ vi.mock('@/services/dashboardService', () => ({
 vi.mock('@/services/expenseService', () => ({
   expenseService: { summary: vi.fn() },
 }))
+
+vi.mock('vue-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }))
+vi.mock('@/services/exportService', () => ({ createPdfReport: vi.fn() }))
+vi.mock('@/utils/fileExport', () => ({ saveExportedFile: vi.fn() }))
+
+const requestAccess = vi.hoisted(() => vi.fn())
+vi.mock('@/composables/useFolderPreference', () => ({ useExportFolder: () => ({ requestAccess }) }))
 
 const summaryMock = vi.mocked(dashboardService.summary)
 const expenseSummaryMock = vi.mocked(expenseService.summary)
@@ -312,5 +322,77 @@ describe('painel de últimas transações', () => {
     await screen.vm.$nextTick()
 
     expect(screen.find('[data-testid="recent-transactions-panel"]').isVisible()).toBe(true)
+  })
+})
+
+describe('exportar dados', () => {
+  const report = new File(['pdf'], 'relatorio.pdf')
+
+  async function exportData(screen: VueWrapper) {
+    await screen.findAll('button').find((b) => b.text().includes('Exportar dados'))!.trigger('click')
+    await flushPromises()
+  }
+
+  beforeEach(() => {
+    requestAccess.mockResolvedValue({ status: 'none' })
+    vi.mocked(createPdfReport).mockResolvedValue(report)
+    vi.mocked(saveExportedFile).mockResolvedValue({ fileName: 'relatorio.pdf', folderName: null, folderFailed: false })
+  })
+
+  it('pede a permissão da pasta antes de gerar o PDF, e salva com ela', async () => {
+    const access = { status: 'granted', folder: { name: 'Relatórios' } }
+    requestAccess.mockResolvedValue(access)
+    const screen = await mountComponent(summary())
+
+    await exportData(screen)
+
+    expect(requestAccess.mock.invocationCallOrder[0]!).toBeLessThan(
+      vi.mocked(createPdfReport).mock.invocationCallOrder[0]!,
+    )
+    expect(saveExportedFile).toHaveBeenCalledWith(report, access)
+  })
+
+  it('salvo na pasta: o toast confirma com o nome final e a pasta', async () => {
+    vi.mocked(saveExportedFile).mockResolvedValue({
+      fileName: 'relatorio (2).pdf',
+      folderName: 'Relatórios',
+      folderFailed: false,
+    })
+    const screen = await mountComponent(summary())
+
+    await exportData(screen)
+
+    expect(toast.success).toHaveBeenCalledWith('Relatório exportado', {
+      description: 'relatorio (2).pdf salvo na pasta “Relatórios”',
+    })
+  })
+
+  it('a pasta falhou: avisa que o arquivo foi baixado', async () => {
+    vi.mocked(saveExportedFile).mockResolvedValue({ fileName: 'relatorio.pdf', folderName: null, folderFailed: true })
+    const screen = await mountComponent(summary())
+
+    await exportData(screen)
+
+    expect(toast.warning).toHaveBeenCalledTimes(1)
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('sem pasta configurada: confirma como antes', async () => {
+    const screen = await mountComponent(summary())
+
+    await exportData(screen)
+
+    expect(toast.success).toHaveBeenCalledTimes(1)
+    expect(toast.warning).not.toHaveBeenCalled()
+  })
+
+  it('erro ao gerar o PDF mostra o erro e não salva nada', async () => {
+    vi.mocked(createPdfReport).mockRejectedValue(new Error('falhou'))
+    const screen = await mountComponent(summary())
+
+    await exportData(screen)
+
+    expect(toast.error).toHaveBeenCalledTimes(1)
+    expect(saveExportedFile).not.toHaveBeenCalled()
   })
 })

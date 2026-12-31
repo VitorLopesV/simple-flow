@@ -166,8 +166,8 @@ function buildRows<T extends SubRowInfo>(
   return { rows, tagRows, mainRowItem }
 }
 
-/** Gera e baixa um PDF com entradas, saídas e cartões do período informado. */
-export async function exportPdfReport(period: Period): Promise<void> {
+/** Gera o PDF com entradas, saídas e cartões do período; onde salvar é decidido por quem chama. */
+export async function createPdfReport(period: Period): Promise<File> {
   const [incomes, expenses, cards, categories] = await Promise.all([
     listAll((page) => incomeService.list({ period, ...page })),
     listAll((page) => expenseService.list({ period, ...page })),
@@ -759,5 +759,6 @@ export async function exportPdfReport(period: Period): Promise<void> {
   drawFooters()
 
   // O nome do arquivo aparece para o usuário, por isso continua em português.
-  doc.save(`relatorio-simpleflow-${toReferenceMonth(period)}.pdf`)
+  const fileName = `relatorio-simpleflow-${toReferenceMonth(period)}.pdf`
+  return new File([doc.output('blob')], fileName, { type: 'application/pdf' })
 }

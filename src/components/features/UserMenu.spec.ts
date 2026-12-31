@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ProfileModal from '@/components/features/ProfileModal.vue'
+import SettingsModal from '@/components/features/SettingsModal.vue'
 import UserMenu from '@/components/features/UserMenu.vue'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -23,7 +24,7 @@ function mountComponent(user: Record<string, unknown> = {}) {
     expiresIn: 3600,
   })
 
-  wrapper = mount(UserMenu, { global: { stubs: { ProfileModal: true } }, attachTo: document.body })
+  wrapper = mount(UserMenu, { global: { stubs: { ProfileModal: true, SettingsModal: true } }, attachTo: document.body })
   return wrapper
 }
 
@@ -31,6 +32,7 @@ const trigger = (screen: VueWrapper) => screen.get('button[aria-haspopup="menu"]
 const item = (screen: VueWrapper, text: string) =>
   screen.findAll('[role="menuitem"]').find((b) => b.text().includes(text))
 const profileOpen = (screen: VueWrapper) => screen.findComponent(ProfileModal).props('open')
+const settingsOpen = (screen: VueWrapper) => screen.findComponent(SettingsModal).props('open')
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -53,15 +55,13 @@ describe('menu do usuário', () => {
     expect(profileOpen(screen)).toBe(false)
   })
 
-  it('mostra só as opções "Meu perfil" e "Sair", sem o e-mail', async () => {
+  it('mostra só as opções "Meu perfil" e "Configurações", sem o e-mail', async () => {
     const screen = mountComponent()
 
     await trigger(screen).trigger('click')
 
-    expect(screen.findAll('[role="menuitem"]')).toHaveLength(2)
+    expect(screen.findAll('[role="menuitem"]').map((b) => b.text())).toEqual(['Meu perfil', 'Configurações'])
     expect(screen.text()).not.toContain('ana@exemplo.com')
-    expect(item(screen, 'Meu perfil')).toBeTruthy()
-    expect(item(screen, 'Sair')).toBeTruthy()
   })
 
   it('mostra a foto do usuário no ícone quando existe', async () => {
@@ -154,15 +154,24 @@ describe('ações do menu', () => {
     expect(profileOpen(screen)).toBe(true)
   })
 
-  it('"Sair" limpa a sessão, fecha o menu e vai para o login', async () => {
+  it('"Configurações" fecha o menu e abre o modal de configurações', async () => {
     const screen = mountComponent()
     await trigger(screen).trigger('click')
 
-    await item(screen, 'Sair')!.trigger('click')
-    await flushPromises()
+    await item(screen, 'Configurações')!.trigger('click')
 
-    expect(useAuthStore().isAuthenticated).toBe(false)
     expect(screen.find('[role="menu"]').exists()).toBe(false)
-    expect(push).toHaveBeenCalledWith({ name: 'login' })
+    expect(settingsOpen(screen)).toBe(true)
+    expect(profileOpen(screen)).toBe(false)
+  })
+
+  it('ao abrir um modal, o foco volta para o botão do menu, de onde o modal o recupera ao fechar', async () => {
+    const screen = mountComponent()
+    await trigger(screen).trigger('click')
+    ;(item(screen, 'Configurações')!.element as HTMLElement).focus()
+
+    await item(screen, 'Configurações')!.trigger('click')
+
+    expect(document.activeElement).toBe(trigger(screen).element)
   })
 })

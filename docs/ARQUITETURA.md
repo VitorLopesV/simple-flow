@@ -29,7 +29,7 @@ src/
 │   │                  # CategoryFilter, MonthPicker, SummaryCard, StatisticsChart,
 │   │                  # CreditCardItem, CreditCardForm, InvoiceDetails
 │   └── layouts/       # AppLayout, AppHeader, AppSidebar, PageLayout
-├── composables/       # usePreferences, useNotify
+├── composables/       # useNotify, useFolderPreference, useRowSelection...
 ├── pages/             # Dashboard, Incomes, Expenses, CreditCards, NotFound
 ├── router/            # rotas com lazy loading, títulos por rota e guarda de autenticação
 ├── services/          # auth/income/expense/creditCard/category/dashboard + http (Axios)
