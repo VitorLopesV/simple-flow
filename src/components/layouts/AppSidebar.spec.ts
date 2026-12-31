@@ -58,6 +58,26 @@ describe('AppSidebar', () => {
     expect(wrapper.find('aside a').attributes('href')).toBe('/home')
   })
 
+  it('a logo tem só zoom discreto no hover, sem brilho, anel de foco e zoom só sem prefers-reduced-motion', async () => {
+    const wrapper = await mountSidebar('/home')
+
+    const classes = wrapper.find('aside a').classes()
+    expect(classes).toEqual(expect.arrayContaining(['motion-safe:hover:scale-102', 'focus-visible:ring-2']))
+    expect(classes.join(' ')).not.toContain('drop-shadow')
+    const scales = classes.filter((name) => name.includes('scale-'))
+    expect(scales.every((name) => name.startsWith('motion-safe:'))).toBe(true)
+  })
+
+  it('os botões do menu usam o mesmo zoom discreto da logo no hover e no foco', async () => {
+    const wrapper = await mountSidebar('/home')
+
+    for (const link of wrapper.findAll('nav a')) {
+      expect(link.classes()).toEqual(
+        expect.arrayContaining(['motion-safe:hover:scale-102', 'motion-safe:focus-visible:scale-102']),
+      )
+    }
+  })
+
   it('dimensiona logo, ícones e espaçamentos por variáveis fluidas, sem tamanhos fixos', async () => {
     const wrapper = await mountSidebar('/home')
 
