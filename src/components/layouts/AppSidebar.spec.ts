@@ -1,7 +1,9 @@
 import { mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { describe, expect, it } from 'vitest'
 
+import UserMenu from '@/components/features/UserMenu.vue'
 import AppSidebar from '@/components/layouts/AppSidebar.vue'
 
 const stub = { render: () => null }
@@ -17,10 +19,18 @@ async function mountSidebar(initialPath: string) {
   })
   await router.push(initialPath)
   await router.isReady()
-  return mount(AppSidebar, { props: { open: true }, global: { plugins: [router] } })
+  return mount(AppSidebar, { props: { open: true }, global: { plugins: [router, createPinia()] } })
 }
 
 describe('AppSidebar', () => {
+  it('mostra o menu do usuário no rodapé, fora da navegação que rola', async () => {
+    const wrapper = await mountSidebar('/home')
+
+    const userMenu = wrapper.findComponent(UserMenu)
+    expect(userMenu.exists()).toBe(true)
+    expect(wrapper.find('nav').element.contains(userMenu.element)).toBe(false)
+  })
+
   it('agrupa os itens por módulo, com Início no topo', async () => {
     const wrapper = await mountSidebar('/home')
 

@@ -2,20 +2,11 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { useAuthStore } from '@/stores/authStore'
+import { userDisplayName } from '@/utils/userName'
 
 const authStore = useAuthStore()
 
-/**
- * Nome do cadastro; se não houver (login em modo mock ou conta antiga), usa o trecho do
- * e-mail antes do `@`, capitalizado — o endereço completo nunca aparece na saudação.
- */
-const userName = computed(() => {
-  const name = authStore.user?.name?.trim()
-  if (name) return name
-
-  const local = authStore.user?.email?.split('@')[0]?.split(/[._\-+\d]/)[0] ?? ''
-  return local ? local.charAt(0).toUpperCase() + local.slice(1) : ''
-})
+const userName = computed(() => userDisplayName(authStore.user))
 
 const GREETING = 'Olá, seja bem-vindo'
 const TYPING_INTERVAL_MS = 45

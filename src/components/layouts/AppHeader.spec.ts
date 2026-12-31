@@ -16,7 +16,7 @@ const listMock = vi.mocked(notificationService.list)
 let wrapper: VueWrapper | undefined
 
 function mountComponent() {
-  wrapper = mount(AppHeader, { global: { stubs: { UserMenu: true } } })
+  wrapper = mount(AppHeader)
   return wrapper
 }
 
@@ -41,14 +41,11 @@ describe('cabeçalho', () => {
     expect(header.classes().join(' ')).not.toMatch(/50px|25px/)
   })
 
-  it('mostra o sino de notificações logo antes do menu de usuário', () => {
+  it('mostra o sino, sem o menu de usuário, que fica na barra lateral', () => {
     const screen = mountComponent()
 
-    const bell = screen.findComponent(NotificationMenu)
-    const user = screen.findComponent(UserMenu)
-    expect(bell.exists()).toBe(true)
-    expect(bell.element.parentElement).toBe(user.element.parentElement)
-    expect(bell.element.nextElementSibling).toBe(user.element)
+    expect(screen.findComponent(NotificationMenu).exists()).toBe(true)
+    expect(screen.findComponent(UserMenu).exists()).toBe(false)
   })
 
   it('o sino recebe os alertas do store (vazio sem alertas)', async () => {

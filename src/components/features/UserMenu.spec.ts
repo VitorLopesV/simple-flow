@@ -27,7 +27,7 @@ function mountComponent(user: Record<string, unknown> = {}) {
   return wrapper
 }
 
-const trigger = (screen: VueWrapper) => screen.get('button[aria-label="Menu de usuário"]')
+const trigger = (screen: VueWrapper) => screen.get('button[aria-haspopup="menu"]')
 const item = (screen: VueWrapper, text: string) =>
   screen.findAll('[role="menuitem"]').find((b) => b.text().includes(text))
 const profileOpen = (screen: VueWrapper) => screen.findComponent(ProfileModal).props('open')
@@ -53,14 +53,13 @@ describe('menu do usuário', () => {
     expect(profileOpen(screen)).toBe(false)
   })
 
-  it('mostra e-mail e nome do usuário, com "Meu perfil" e "Sair"', async () => {
+  it('mostra só as opções "Meu perfil" e "Sair", sem o e-mail', async () => {
     const screen = mountComponent()
 
     await trigger(screen).trigger('click')
 
-    const menu = screen.get('[role="menu"]')
-    expect(menu.text()).toContain('ana@exemplo.com')
-    expect(menu.text()).toContain('Ana')
+    expect(screen.findAll('[role="menuitem"]')).toHaveLength(2)
+    expect(screen.text()).not.toContain('ana@exemplo.com')
     expect(item(screen, 'Meu perfil')).toBeTruthy()
     expect(item(screen, 'Sair')).toBeTruthy()
   })
@@ -71,10 +70,25 @@ describe('menu do usuário', () => {
     expect(trigger(screen).get('img').attributes('src')).toBe('data:image/jpeg;base64,FOTO')
   })
 
-  it('o botão do avatar tem 56px de diâmetro', () => {
+  it('mostra o nome no botão e no rótulo acessível', () => {
     const screen = mountComponent()
 
-    expect(trigger(screen).classes()).toContain('!size-[56px]')
+    expect(screen.get('[data-testid="user-menu-name"]').text()).toBe('Ana')
+    expect(trigger(screen).attributes('aria-label')).toBe('Menu de usuário: Ana')
+  })
+
+  it('sem nome cadastrado, usa o começo do e-mail, nunca o endereço', () => {
+    const screen = mountComponent({ name: '' })
+
+    expect(screen.get('[data-testid="user-menu-name"]').text()).toBe('Ana')
+  })
+
+  it('abre para cima, para não sair da tela no rodapé da barra lateral', async () => {
+    const screen = mountComponent()
+
+    await trigger(screen).trigger('click')
+
+    expect(screen.get('[role="menu"]').classes()).toContain('bottom-full')
   })
 
   it('clicar de novo no ícone fecha o menu', async () => {
@@ -90,7 +104,11 @@ describe('menu do usuário', () => {
     const screen = mountComponent()
 
     await trigger(screen).trigger('click')
-    await screen.get('[data-testid="menu-backdrop"]').trigger('click')
+    await screen.get('[role="menu"]').trigger('mousedown')
+    expect(screen.find('[role="menu"]').exists()).toBe(true)
+
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    await screen.vm.$nextTick()
     expect(screen.find('[role="menu"]').exists()).toBe(false)
 
     await trigger(screen).trigger('click')
@@ -99,7 +117,7 @@ describe('menu do usuário', () => {
     expect(screen.find('[role="menu"]').exists()).toBe(false)
   })
 
-  it('fecha quando o foco sai do menu (ex.: Shift+Tab até o sino), para não sobrepor as notificações', async () => {
+  it('fecha quando o foco sai do menu (ex.: Shift+Tab até os itens da barra)', async () => {
     const outside = document.createElement('button')
     document.body.appendChild(outside)
     const screen = mountComponent()
@@ -114,6 +132,18 @@ describe('menu do usuário', () => {
 })
 
 describe('ações do menu', () => {
+  it('o botão ao lado do nome sai da conta direto, sem abrir o menu', async () => {
+    const screen = mountComponent()
+    const button = screen.get('[data-testid="logout-button"]')
+    expect(button.attributes('aria-label')).toBe('Sair da conta')
+
+    await button.trigger('click')
+    await flushPromises()
+
+    expect(useAuthStore().isAuthenticated).toBe(false)
+    expect(push).toHaveBeenCalledWith({ name: 'login' })
+  })
+
   it('"Meu perfil" fecha o menu e abre o modal de perfil', async () => {
     const screen = mountComponent()
     await trigger(screen).trigger('click')
