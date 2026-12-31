@@ -4,6 +4,7 @@ import { computed, onMounted, watch } from 'vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import StatisticsChart from '@/components/features/StatisticsChart.vue'
+import { useChartPalette } from '@/composables/useChartPalette'
 import { useDashboardStore } from '@/stores/dashboardStore'
 import { usePeriodStore } from '@/stores/periodStore'
 
@@ -13,6 +14,7 @@ import { usePeriodStore } from '@/stores/periodStore'
  */
 const dashboardStore = useDashboardStore()
 const periodStore = usePeriodStore()
+const palette = useChartPalette()
 
 const summary = computed(() => dashboardStore.summary)
 const initialLoading = computed(() => dashboardStore.loading && !summary.value)
@@ -29,13 +31,13 @@ const series = computed(() => {
   const monthInvoice = (index: number) => invoices[index]?.value ?? 0
 
   return [
-    { name: 'Entradas', data: summary.value?.incomeSeries.map((p) => p.value) ?? [], color: '#10b981' },
+    { name: 'Entradas', data: summary.value?.incomeSeries.map((p) => p.value) ?? [], color: palette.value.income },
     {
       name: 'Saídas',
       data: expenses.map((p, index) => Math.max(0, p.value - monthInvoice(index))),
-      color: '#f43f5e',
+      color: palette.value.expense,
     },
-    { name: 'Cartões', data: expenses.map((_, index) => monthInvoice(index)), color: '#f59e0b' },
+    { name: 'Cartões', data: expenses.map((_, index) => monthInvoice(index)), color: palette.value.invoice },
   ]
 })
 

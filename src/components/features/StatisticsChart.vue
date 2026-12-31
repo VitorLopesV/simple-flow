@@ -17,6 +17,7 @@ import {
 import { computed } from 'vue'
 import { Bar, Doughnut, Line } from 'vue-chartjs'
 
+import { useChartPalette } from '@/composables/useChartPalette'
 import { formatCurrency, formatCurrencyCompact } from '@/utils/currencyFormatter'
 
 ChartJS.register(
@@ -59,16 +60,7 @@ const props = withDefaults(
   { colors: () => [], height: 260, showLegend: true, fill: false },
 )
 
-// O Chart.js desenha em canvas e não enxerga as CSS vars do tema, então as
-// cores de grade/texto ficam aqui, alinhadas ao tema escuro.
-const palette = {
-  text: '#cbd5e1',
-  grid: 'rgba(148, 163, 184, 0.16)',
-  tooltipBackground: '#1e293b',
-  tooltipText: '#f1f5f9',
-  tooltipBorder: 'rgba(148,163,184,0.35)',
-  sliceBorder: '#1e293b',
-}
+const palette = useChartPalette()
 
 const cartesianData = computed<ChartData<'line' | 'bar'>>(() => ({
   labels: props.labels,
@@ -94,8 +86,8 @@ const doughnutData = computed<ChartData<'doughnut'>>(() => ({
     {
       label: props.series[0]?.name ?? '',
       data: props.series[0]?.data ?? [],
-      backgroundColor: props.colors.length ? props.colors : [props.series[0]?.color ?? '#94a3b8'],
-      borderColor: palette.sliceBorder,
+      backgroundColor: props.colors.length ? props.colors : [props.series[0]?.color ?? palette.value.neutral],
+      borderColor: palette.value.sliceBorder,
       borderWidth: 2,
       hoverOffset: 6,
     },
@@ -115,7 +107,7 @@ const legend = computed(() => ({
   position: (props.type === 'doughnut' ? 'right' : 'top') as 'right' | 'top',
   align: 'end' as const,
   labels: {
-    color: palette.text,
+    color: palette.value.text,
     usePointStyle: true,
     pointStyle: 'circle' as const,
     boxWidth: 8,
@@ -125,10 +117,10 @@ const legend = computed(() => ({
 }))
 
 const tooltip = computed(() => ({
-  backgroundColor: palette.tooltipBackground,
-  titleColor: palette.tooltipText,
-  bodyColor: palette.tooltipText,
-  borderColor: palette.tooltipBorder,
+  backgroundColor: palette.value.tooltipBackground,
+  titleColor: palette.value.tooltipText,
+  bodyColor: palette.value.tooltipText,
+  borderColor: palette.value.tooltipBorder,
   borderWidth: 1,
   padding: 12,
   cornerRadius: 8,
@@ -145,14 +137,14 @@ const cartesianOptions = computed<ChartOptions<'line' | 'bar'>>(() => ({
     x: {
       grid: { display: false },
       border: { display: false },
-      ticks: { color: palette.text, font: { size: 11 } },
+      ticks: { color: palette.value.text, font: { size: 11 } },
     },
     y: {
       beginAtZero: true,
-      grid: { color: palette.grid },
+      grid: { color: palette.value.grid },
       border: { display: false },
       ticks: {
-        color: palette.text,
+        color: palette.value.text,
         font: { size: 11 },
         callback: (value: string | number) => formatCurrencyCompact(Number(value)),
       },

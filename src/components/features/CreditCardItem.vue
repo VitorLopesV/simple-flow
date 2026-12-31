@@ -53,7 +53,7 @@ const barColor = computed(() => (usage.value >= 80 ? 'bg-danger' : usage.value >
       <div class="flex items-start justify-between gap-3">
         <div class="flex min-w-0 items-center gap-3">
           <span
-            class="flex size-10 shrink-0 items-center justify-center rounded-lg text-white"
+            class="flex size-10 shrink-0 items-center justify-center rounded-lg text-on-accent"
             :style="{ backgroundColor: card.color }"
           >
             <CreditCard class="size-5" aria-hidden="true" />

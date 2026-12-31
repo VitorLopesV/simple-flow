@@ -172,7 +172,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onClickOutside))
           :class="
             cn(
               'flex h-8 items-center justify-center rounded-md text-sm transition-colors',
-              cell.outsideMonth ? 'text-muted-foreground/40' : 'text-foreground',
+              cell.outsideMonth ? 'text-muted-foreground hover:text-foreground' : 'text-foreground',
               cell.iso === model
                 ? 'bg-primary text-primary-foreground font-medium'
                 : 'hover:bg-success/25',

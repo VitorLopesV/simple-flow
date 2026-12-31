@@ -13,6 +13,7 @@ import StatisticsChart from '@/components/features/StatisticsChart.vue'
 import SummaryCard from '@/components/features/SummaryCard.vue'
 import PageLayout from '@/components/layouts/PageLayout.vue'
 import exportDataIcon from '@/img/export_data_icon.svg'
+import { useChartPalette } from '@/composables/useChartPalette'
 import { useExportFolder } from '@/composables/useFolderPreference'
 import { notify } from '@/composables/useNotify'
 import { createPdfReport } from '@/services/exportService'
@@ -30,6 +31,7 @@ import { invoicesDetail } from '@/utils/invoicesDetail'
 const periodStore = usePeriodStore()
 const dashboardStore = useDashboardStore()
 const exportFolder = useExportFolder()
+const palette = useChartPalette()
 
 const exporting = ref(false)
 
@@ -69,9 +71,9 @@ const historySeries = computed(() => [
   {
     name: 'Entradas',
     data: summary.value?.incomeSeries.map((p) => p.value) ?? [],
-    color: '#10b981',
+    color: palette.value.income,
   },
-  { name: 'Saídas', data: summary.value?.expenseSeries.map((p) => p.value) ?? [], color: '#f43f5e' },
+  { name: 'Saídas', data: summary.value?.expenseSeries.map((p) => p.value) ?? [], color: palette.value.expense },
 ])
 
 /** O detalhe da fatura (recorte das saídas) vem de `utils/invoicesDetail`, igual ao Início. */
@@ -109,7 +111,7 @@ const spending = computed(() =>
 )
 const spendingLabels = computed(() => spending.value.map((item) => item.name))
 const spendingSeries = computed(() => [
-  { name: 'Gastos', data: spending.value.map((item) => item.total), color: '#6366f1' },
+  { name: 'Gastos', data: spending.value.map((item) => item.total), color: palette.value.neutral },
 ])
 const spendingColors = computed(() => spending.value.map((item) => item.color))
 
@@ -129,7 +131,7 @@ const types = computed(() =>
 )
 const typeLabels = computed(() => types.value.map((item) => EXPENSE_TYPE_LABEL[item.type]))
 const typeSeries = computed(() => [
-  { name: 'Gastos', data: types.value.map((item) => item.total), color: '#6366f1' },
+  { name: 'Gastos', data: types.value.map((item) => item.total), color: palette.value.neutral },
 ])
 const typeColors = computed(() => types.value.map((item) => EXPENSE_TYPE_COLOR[item.type]))
 
@@ -146,7 +148,7 @@ const TRANSACTION_STYLE: Record<
 const incomes = computed(() => summary.value?.incomeByCategory.slice(0, 6) ?? [])
 const incomeLabels = computed(() => incomes.value.map((item) => item.name))
 const incomeSeries = computed(() => [
-  { name: 'Entradas', data: incomes.value.map((item) => item.total), color: '#10b981' },
+  { name: 'Entradas', data: incomes.value.map((item) => item.total), color: palette.value.income },
 ])
 const incomeColors = computed(() => incomes.value.map((item) => item.color))
 
@@ -388,7 +390,7 @@ watch(
                 class="tabular-number shrink-0 text-sm font-semibold"
                 :class="[
                   TRANSACTION_STYLE[transaction.movement].text,
-                  transaction.action === 'REMOVIDO' && 'line-through opacity-70',
+                  transaction.action === 'REMOVIDO' && 'line-through',
                 ]"
               >
                 {{ TRANSACTION_STYLE[transaction.movement].sign }} {{ formatCurrency(transaction.amount) }}

@@ -119,7 +119,7 @@ const groups: MenuGroup[] = [
               :class="
                 item.locked
                   ? 'text-muted-foreground cursor-not-allowed select-none'
-                  : 'text-[#D1D1D1] [&.router-link-active]:text-[#212121] [&:not(.router-link-active)]:hover:bg-success/25 [&:not(.router-link-active)]:focus-visible:bg-success/25 motion-safe:hover:scale-102 motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:scale-102 motion-safe:focus-visible:-translate-y-0.5 motion-safe:active:scale-100 motion-safe:active:translate-y-0'
+                  : 'text-foreground/85 [&.router-link-active]:text-success-foreground [&:not(.router-link-active)]:hover:bg-success/25 [&:not(.router-link-active)]:focus-visible:bg-success/25 motion-safe:hover:scale-102 motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:scale-102 motion-safe:focus-visible:-translate-y-0.5 motion-safe:active:scale-100 motion-safe:active:translate-y-0'
               "
             >
               <span

@@ -35,7 +35,7 @@ src/
 │   ├── features/   # componentes de domínio (CreditCardForm, TransactionForm, UserMenu...)
 │   └── layouts/    # chrome da aplicação — prefixo App* (AppLayout, AppHeader, AppSidebar)
 ├── pages/          # uma página por rota
-├── composables/    # useNotify, useFolderPreference... — estado singleton fora do Pinia
+├── composables/    # useTheme, useNotify, useFolderPreference... — estado singleton fora do Pinia
 ├── stores/         # Pinia setup stores, um por domínio + index.ts barrel
 ├── services/       # um arquivo por domínio (axios OU mock) + http.ts + mappers.ts + mock/
 ├── types/          # um arquivo por domínio + common.ts + dto.ts (formato da API) + index.ts barrel
@@ -57,7 +57,7 @@ Ao adicionar um recurso novo, crie o arquivo correspondente em cada camada (`typ
 ## Estado
 
 - **Pinia (setup store)** para estado de domínio/negócio: um store por domínio em `src/stores/`, com `loading`/`saving`/`error`, `computed` derivados, e ações assíncronas (`load`, `create`, `update`, `remove`) que chamam o `service`, capturam erro com `getErrorMessage()` e retornam `boolean` de sucesso.
-- **Composable singleton fora do Pinia** (`useFolderPreference`) para preferências de UI puramente locais/de dispositivo, persistidas em `localStorage` (ou no IndexedDB, quando o valor não vira texto, como o acesso a uma pasta). Regra: se é dado de negócio do usuário → Pinia; se é preferência de UI/dispositivo → composable singleton.
+- **Composable singleton fora do Pinia** (`useTheme`, `useFolderPreference`) para preferências de UI puramente locais/de dispositivo, persistidas em `localStorage` (ou no IndexedDB, quando o valor não vira texto, como o acesso a uma pasta). Regra: se é dado de negócio do usuário → Pinia; se é preferência de UI/dispositivo → composable singleton.
 - `periodStore` (mês de competência selecionado) é compartilhado entre páginas — não recriar esse estado localmente numa página nova.
 
 ## Roteamento
@@ -83,15 +83,17 @@ Ao adicionar um recurso novo, crie o arquivo correspondente em cada camada (`typ
 
 ## Estilização e tema
 
-- Tailwind v4, tokens semânticos estilo shadcn em `src/assets/main.css` (`--background`, `--card`, `--primary`, `--success`, `--danger`...), definidos em `:root`. **Componentes usam só as classes semânticas (`bg-card`, `text-muted`...), nunca cor crua.**
-- O sistema tem **só o tema escuro**: não há modo claro, variante `dark:` nem seletor de tema. Os tokens ficam direto em `:root` e o `color-scheme: dark` também.
+- Tailwind v4, tokens semânticos estilo shadcn em `src/assets/main.css` (`--background`, `--card`, `--primary`, `--success`, `--danger`...), definidos em `:root` (escuro, o padrão) e sobrescritos em `:root[data-theme='light']` (claro). **Componentes usam só as classes semânticas (`bg-card`, `text-muted`...), nunca cor crua nem variante `dark:`.** Ícone sobre cor escolhida pelo usuário usa `text-on-accent`.
+- **Tema Claro, Escuro ou Sistema**, escolhido em Configurações e controlado por `useTheme()` (`preference` = escolha, `theme` = o que está na tela). Vale por aparelho, na chave `simpleflow.theme`; sem escolha salva é **Escuro**. Não reutilize a chave antiga `fc:theme`.
+- `public/theme-init.js` aplica o tema antes da primeira pintura (a CSP bloqueia script inline). Ele repete a regra do `useTheme.ts`: mude os dois juntos. As cores do `theme-color` ficam nos `data-dark`/`data-light` da `<meta>` no `index.html`.
+- Contraste mínimo **WCAG AA nos dois temas**: ao mudar um token de cor, confira o texto sobre `card`, `background`, `muted`, os `*-soft` e o hover (`success/10`). Não apague texto com opacidade (`/70`, `opacity-70`): use `text-muted-foreground`.
 - Helper `cn()` próprio (não `clsx`/`tailwind-merge`) — **não faz merge de conflito de classes Tailwind**, então ao usá-lo, classes que devem sobrescrever precisam vir por último no array/args.
 - **Barra de rolagem: um único padrão global** em `main.css` (polegar fino e arredondado em `--border`, `--muted-foreground` no hover/arraste, sem trilho nem setas), via `::-webkit-scrollbar` para Chrome/Edge/Safari e `scrollbar-width`/`scrollbar-color` só como fallback do Firefox (`@supports not selector(::-webkit-scrollbar)`). Não crie classe de rolagem por componente nem defina `scrollbar-width`/`scrollbar-color` fora do fallback: no Chrome 121+ eles anulam o `::-webkit-scrollbar` e a barra padrão com setas volta. `scrollbar-gutter`, se preciso, vai na própria área que rola.
-- `Chart.js` não lê CSS custom properties — resolva as cores manualmente (paleta fixa do tema escuro) em qualquer componente de gráfico novo (ver `StatisticsChart.vue`).
+- `Chart.js` não lê CSS custom properties — as cores dos gráficos vêm de `useChartPalette()`, por tema; leia dentro de `computed` para o gráfico mudar sem recarregar (ver `StatisticsChart.vue`). O PDF exportado tem paleta própria e não muda com o tema.
 
 ## Configurações e pasta dos arquivos exportados
 
-`SettingsModal.vue` (menu do usuário → "Configurações") reúne as preferências do aparelho. A pasta dos arquivos exportados usa a File System Access API, que só existe no **Chrome e Edge no computador** (`supportsFolderAccess()`); nos demais a opção aparece desativada e o arquivo é baixado.
+`SettingsModal.vue` (menu do usuário → "Configurações") reúne as preferências do aparelho: o tema (ver "Estilização e tema") e a pasta dos arquivos exportados. A pasta dos arquivos exportados usa a File System Access API, que só existe no **Chrome e Edge no computador** (`supportsFolderAccess()`); nos demais a opção aparece desativada e o arquivo é baixado.
 
 - **Pasta nova configurável** (ex.: notas fiscais): acrescente a chave em `FolderKey` (`utils/folderStorage.ts`) e crie a preferência com `createFolderPreference(chave)` (`composables/useFolderPreference.ts`). O acesso fica no IndexedDB (banco `simpleflow`), porque o `localStorage` não guarda o `FileSystemDirectoryHandle`.
 - **Exportação nova**: gere um `File` e siga a ordem de `exportData` em `Dashboard.vue`: `requestAccess()` **primeiro, logo no clique** (depois de carregar dados o navegador pode recusar o pedido de permissão), depois gerar o arquivo e, por fim, `saveExportedFile(file, access)`. Não use `doc.save()`.

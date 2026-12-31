@@ -22,14 +22,14 @@ O mês selecionado é global (store `period`) e se mantém ao navegar entre as p
 
 ```
 src/
-├── assets/            # main.css: design tokens (oklch), tema escuro, base layer
+├── assets/            # main.css: design tokens (oklch), temas escuro e claro, base layer
 ├── components/
 │   ├── common/        # átomos/moléculas: BaseButton, BaseInput, BaseModal, CurrencyInput...
 │   ├── features/      # organismos de domínio: TransactionForm, TransactionList,
 │   │                  # CategoryFilter, MonthPicker, SummaryCard, StatisticsChart,
 │   │                  # CreditCardItem, CreditCardForm, InvoiceDetails
 │   └── layouts/       # AppLayout, AppHeader, AppSidebar, PageLayout
-├── composables/       # useNotify, useFolderPreference, useRowSelection...
+├── composables/       # useTheme, useNotify, useFolderPreference, useRowSelection...
 ├── pages/             # Dashboard, Incomes, Expenses, CreditCards, NotFound
 ├── router/            # rotas com lazy loading, títulos por rota e guarda de autenticação
 ├── services/          # auth/income/expense/creditCard/category/dashboard + http (Axios)

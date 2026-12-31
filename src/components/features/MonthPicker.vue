@@ -87,7 +87,7 @@ function setYear(event: Event): void {
       <label class="sr-only" for="month-select">Mês</label>
       <select
         id="month-select"
-        class="focus-visible:outline-ring [color-scheme:dark] cursor-pointer rounded-md bg-transparent px-1 py-1 text-sm font-medium focus-visible:outline-2"
+        class="focus-visible:outline-ring cursor-pointer rounded-md bg-transparent px-1 py-1 text-sm font-medium focus-visible:outline-2"
         :value="model.month"
         @change="setMonth"
       >
@@ -96,7 +96,7 @@ function setYear(event: Event): void {
           :key="name"
           :value="index + 1"
           :disabled="isMonthOutOfRange(index + 1)"
-          class="bg-slate-800 text-white disabled:text-slate-500"
+          class="bg-card text-foreground disabled:text-muted-foreground"
         >
           {{ name }}
         </option>
@@ -105,11 +105,11 @@ function setYear(event: Event): void {
       <label class="sr-only" for="year-select">Ano</label>
       <select
         id="year-select"
-        class="focus-visible:outline-ring [color-scheme:dark] cursor-pointer rounded-md bg-transparent px-1 py-1 text-sm font-medium focus-visible:outline-2"
+        class="focus-visible:outline-ring cursor-pointer rounded-md bg-transparent px-1 py-1 text-sm font-medium focus-visible:outline-2"
         :value="model.year"
         @change="setYear"
       >
-        <option v-for="year in years" :key="year" :value="year" class="bg-slate-800 text-white">
+        <option v-for="year in years" :key="year" :value="year" class="bg-card text-foreground">
           {{ year }}
         </option>
       </select>

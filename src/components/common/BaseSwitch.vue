@@ -28,7 +28,7 @@ const id = useId()
       :aria-label="label || undefined"
       :disabled="disabled"
       class="focus-visible:outline-ring relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-      :class="model ? 'bg-primary' : 'bg-input'"
+      :class="model ? 'bg-primary' : 'bg-muted-foreground'"
       @click="model = !model"
     >
       <span

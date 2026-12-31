@@ -82,7 +82,7 @@ const describedBy = computed(() => {
         :class="
           cn(
             'bg-card border-input h-10 w-full rounded-lg border px-3 text-sm transition-colors',
-            'placeholder:text-muted-foreground/70',
+            'placeholder:text-muted-foreground',
             'focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/30',
             'disabled:cursor-not-allowed disabled:opacity-60',
             $slots.prefix && 'pl-10',

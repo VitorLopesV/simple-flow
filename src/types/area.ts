@@ -18,7 +18,7 @@ export type AreaPayload = Pick<Area, 'name' | 'color'>
 export type AreaTasksDestination = { action: 'move'; targetAreaId: ID } | { action: 'delete' }
 
 /**
- * Paleta fixa de cores das áreas (tons do tema escuro). Fica aqui, e não nos
+ * Paleta fixa de cores das áreas (as mesmas nos dois temas). Fica aqui, e não nos
  * componentes, porque o valor `#RRGGBB` é gravado na API.
  */
 export const AREA_COLORS: readonly { label: string; value: string }[] = [
